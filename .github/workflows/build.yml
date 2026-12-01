@@ -212,10 +212,11 @@ jobs:
         id: setup-chrome
         uses: browser-actions/setup-chrome@v2
         with:
-          chrome-version: '156.0.8078.80'
+          chrome-version: '158.0.8127.88'
       - name: Overwrite default chrome
         run: |
           sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome
+          sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome-stable
       - name: Run TestCafe Tests
         run: |
           cd openreview-web
