@@ -52,10 +52,12 @@ const getInstitutionOptionsFromProfile = (profile) => {
   const institutionOptions = []
   profile?.content?.history?.forEach((history) => {
     const { institution } = history
-    if (institutionOptions.find((p) => p.value === institution.domain)) return
+
+    const institutionKey = `${institution.domain}|${institution.country ?? ''}`
+    if (institutionOptions.find((p) => p.value === institutionKey)) return
     institutionOptions.push({
-      label: `${institution.name} (${institution.domain})`,
-      value: institution.domain,
+      label: `${institution.name} (${institution.domain})${institution.country ? ` - ${institution.country}` : ''}`,
+      value: institutionKey,
       name: institution.name,
       domain: institution.domain,
       country: institution.country,
@@ -199,7 +201,9 @@ const Author = ({
             }
             extraClass={`${styles.authorInstitutionDropdown} ${hasInstitutionError ? styles.invalidValue : ''}`}
             options={profile.institutionOptions}
-            selectedValues={profile.selectedInstitutions?.map((p) => p.value ?? p.domain)}
+            selectedValues={profile.selectedInstitutions?.map(
+              (p) => p.value ?? `${p.domain}|${p.country ?? ''}`
+            )}
             setSelectedValues={handleInstitutionChange}
             displayTextFn={(selectedValues) => {
               if (!profile.institutionOptions.length) return 'No Institution'
@@ -669,6 +673,7 @@ const ProfileSearchWithInstitutionWidget = () => {
           label: (
             <span className={profile ? styles.invalidValue : undefined}>
               {institution.name} ({institution.domain})
+              {institution.country ? ` - ${institution.country}` : ''}
             </span>
           ),
           value: `${institution.name}|${institution.domain}|${institution.country}`,

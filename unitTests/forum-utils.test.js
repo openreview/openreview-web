@@ -29,6 +29,26 @@ describe('getUniqueInstitutions', () => {
     expect(getUniqueInstitutions(authors)).toEqual([{ domain: 'umass.edu', name: 'UMASS' }])
   })
 
+  test('dedup author institutions by domain and country', () => {
+    const authors = [
+      {
+        fullname: 'Author One',
+        institutions: [{ domain: 'umass.edu', name: 'UMASS', country: 'US' }],
+      },
+      {
+        fullname: 'Author Two',
+        institutions: [
+          { domain: 'umass.edu', name: 'UMass Amherst', country: 'US' },
+          { domain: 'umass.edu', name: 'UMASS', country: 'FR' },
+        ],
+      },
+    ]
+    expect(getUniqueInstitutions(authors)).toEqual([
+      { domain: 'umass.edu', name: 'UMASS', country: 'US' },
+      { domain: 'umass.edu', name: 'UMASS', country: 'FR' },
+    ])
+  })
+
   test('return empty list for missing or string authors', () => {
     expect(getUniqueInstitutions(undefined)).toEqual([])
     expect(getUniqueInstitutions(['First Last'])).toEqual([])
