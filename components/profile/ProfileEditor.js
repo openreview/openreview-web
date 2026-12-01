@@ -572,22 +572,16 @@ export default function ProfileEditor({
             instructions={
               <>
                 <div>
-                  Enter all email addresses associated with your current and historical
-                  institutional affiliations, your previous publications, and any other related
-                  systems, such as TPMS, CMT, and ArXiv.
+                  Enter all email addresses associated with your current and past affiliations
+                  and publications. This helps avoid duplicate profiles and ensures you see
+                  your reviewing assignments.
                 </div>
-                <strong>
-                  Emails associated with former affiliations (including previous employers)
-                  should not be deleted.
-                </strong>{' '}
-                This information is crucial for deduplicating users and ensuring that you see
-                your reviewing assignments. OpenReview will only send messages to the address
-                marked as “Preferred”.
                 <div className="mt-2">
-                  Your email addresses are private: they are hidden from other users and are
-                  not shown on your profile page. We recommend adding an alternate email
-                  address so you can recover your account if you lose access to your preferred
-                  email.
+                  <strong>
+                    Your email addresses are private and hidden from other users.
+                  </strong>{' '}
+                  We only send messages to the address marked as “Preferred”. Add an alternate
+                  email so you can recover your account if you lose access to it.
                 </div>
               </>
             }
