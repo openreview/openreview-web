@@ -103,7 +103,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
   const sensors = useSensors(useSensor(PointerSensor))
 
   const tableData = useMemo(() => {
-    if (!consoleData.notes) return null
+    if (!consoleData?.notes) return null
     const { notes, invitations = [], paperGroups = {}, allProfilesMap } = consoleData
 
     const getName = (id) =>
@@ -134,6 +134,14 @@ export default function CustomTable({ tableConfig, consoleData }) {
     }
 
     const invitationsById = new Map(invitations.map((p) => [p.id, p]))
+    const invitationsByName = new Map()
+    invitations.forEach((p) => {
+      const name = p.id.split('/-/').pop()
+      if (!invitationsByName.has(name) || p.id === `${venueId}/-/${name}`) {
+        invitationsByName.set(name, p)
+      }
+    })
+
     const getFields = (invitationId, formNotes) => {
       const fields = new Map()
       const invitationIds = new Set([
@@ -142,8 +150,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
       ])
       invitationIds.forEach((id) => {
         const invitation =
-          invitationsById.get(id) ??
-          invitationsById.get(`${venueId}/-/${id.split('/-/').pop()}`)
+          invitationsById.get(id) ?? invitationsByName.get(id.split('/-/').pop())
         const form =
           invitation?.edit?.invitation?.edit?.note?.content ?? invitation?.edit?.note?.content
         Object.entries(form ?? {}).forEach(([field, description]) => {

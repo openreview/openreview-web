@@ -19,6 +19,7 @@ import ErrorDisplay from '../ErrorDisplay'
 import WebFieldContext from '../WebFieldContext'
 import BasicHeader from './BasicHeader'
 import ConsoleTabs from './ConsoleTabs'
+import CustomTable from './ProgramChairConsole/CustomTable'
 import RejectedWithdrawnPapers from './ProgramChairConsole/RejectedWithdrawnPapers'
 import AreaChairStatus from './SeniorAreaChairConsole/AreaChairStatus'
 import PaperStatus from './SeniorAreaChairConsole/PaperStatus'
@@ -61,6 +62,7 @@ const SeniorAreaChairConsole = ({ appContext }) => {
     ithenticateInvitationId,
     displayReplyInvitations,
     metaReviewAgreementConfig,
+    customTables,
   } = useContext(WebFieldContext)
   const { setBannerContent } = appContext ?? {}
   const { user, isRefreshing } = useUser()
@@ -163,15 +165,52 @@ const SeniorAreaChairConsole = ({ appContext }) => {
             .then((result) => result.map((p) => p.values[0]))
         : Promise.resolve([])
       // #endregion
+      const isActiveSubmission = (note) =>
+        ![withdrawnVenueId, deskRejectedVenueId].includes(note.content?.venueid?.value)
 
-      const [notes, invitations, perPaperGroupResults, assignmentEdges, ithenticateEdges] =
-        await Promise.all([
-          notesP,
-          invitationsP,
-          perPaperGroupResultsP,
-          assignmentsP,
-          ithenticateEdgesP,
-        ])
+      // #region getFormInvitations - sac can only get from per paper invitation
+      const formInvitationsP = customTables
+        ? notesP.then((assignedSubmissions) => {
+            const firstActiveNoteNumber = assignedSubmissions.find(isActiveSubmission)?.number
+            const stageNames = [
+              officialReviewName,
+              officialMetaReviewName,
+              decisionName,
+              ...(customStageInvitations ?? []).map((p) => p.name),
+              metaReviewAgreementConfig?.name,
+            ].filter(Boolean)
+            return api
+              .get('/invitations', {
+                ids: [
+                  submissionId,
+                  ...(firstActiveNoteNumber
+                    ? stageNames.map(
+                        (p) => `${venueId}/${submissionName}${firstActiveNoteNumber}/-/${p}`
+                      )
+                    : []),
+                ],
+                expired: true,
+                domain: group.domain,
+              })
+              .then((result) => result.invitations ?? [])
+          })
+        : Promise.resolve([])
+      // #endregion
+      const [
+        notes,
+        invitations,
+        perPaperGroupResults,
+        assignmentEdges,
+        ithenticateEdges,
+        formInvitations,
+      ] = await Promise.all([
+        notesP,
+        invitationsP,
+        perPaperGroupResultsP,
+        assignmentsP,
+        ithenticateEdgesP,
+        formInvitationsP,
+      ])
       const assignedAreaChairIds = assignmentEdges.map((p) => p.head)
 
       // #region categorize result of per paper groups
@@ -347,14 +386,69 @@ const SeniorAreaChairConsole = ({ appContext }) => {
         assignedNoteNumbers.includes(p.number) ? p : []
       )
 
+      // #region the data of the custom tables, in the shape of the program chair console data
+      let customTableData
+      if (customTables) {
+        const activeNotes = assignedNotes.filter(isActiveSubmission)
+        const getRepliesByNumber = (isStageReply) =>
+          new Map(
+            activeNotes.map((note) => [
+              note.number,
+              note.details.replies.filter((reply) => isStageReply(reply, note.number)),
+            ])
+          )
+        const hasInvitation = (reply, number, stageName) =>
+          reply.invitations.includes(`${venueId}/${submissionName}${number}/-/${stageName}`)
+        const hasInvitationName = (reply, stageName) =>
+          reply.invitations.some((id) => id.includes(`/-/${stageName}`))
+        customTableData = {
+          notes: activeNotes,
+          invitations: formInvitations,
+          allProfilesMap,
+          paperGroups: {
+            reviewerGroups,
+            areaChairGroups,
+            seniorAreaChairGroups: seniorAreaChairGroups.map((p) => ({
+              noteNumber: getNumberFromGroup(p.id, submissionName),
+              ...p,
+            })),
+            anonReviewerGroups,
+            anonAreaChairGroups,
+          },
+          officialReviewsByPaperNumberMap: getRepliesByNumber((reply, number) =>
+            hasInvitation(reply, number, officialReviewName)
+          ),
+          metaReviewsByPaperNumberMap: getRepliesByNumber((reply, number) =>
+            hasInvitation(reply, number, officialMetaReviewName)
+          ),
+          decisionByPaperNumberMap: new Map(
+            activeNotes.map((note) => [
+              note.number,
+              note.details.replies.find((reply) =>
+                hasInvitation(reply, note.number, decisionName)
+              ),
+            ])
+          ),
+          customStageReviewsByPaperNumberMap: getRepliesByNumber((reply) =>
+            (customStageInvitations ?? []).some((p) => hasInvitationName(reply, p.name))
+          ),
+          metaReviewAgreementsByPaperNumberMap: metaReviewAgreementConfig
+            ? getRepliesByNumber((reply) =>
+                hasInvitationName(reply, metaReviewAgreementConfig.name)
+              )
+            : new Map(),
+        }
+      }
+      // #endregion
+
       setSacConsoleData({
+        customTableData,
         assignedAreaChairIds,
         areaChairGroups,
         allProfilesMap,
         assignmentInvitations: invitations,
         notes: assignedNotes.flatMap((note) => {
-          if ([withdrawnVenueId, deskRejectedVenueId].includes(note.content?.venueid?.value))
-            return []
+          if (!isActiveSubmission(note)) return []
           const assignedReviewers =
             reviewerGroups?.find((p) => p.noteNumber === note.number)?.members ?? []
           const assignedAreaChairs =
@@ -776,6 +870,28 @@ const SeniorAreaChairConsole = ({ appContext }) => {
             content: <SeniorAreaChairTasks />,
             visible: true,
           },
+          ...(customTables
+            ? [
+                ...customTables.map((tableConfig, index) => ({
+                  id: `custom-table-${index + 1}`,
+                  label: tableConfig.title,
+                  content: (
+                    <CustomTable
+                      tableConfig={tableConfig}
+                      consoleData={sacConsoleData.customTableData}
+                    />
+                  ),
+                  visible: true,
+                })),
+                {
+                  id: 'table-builder',
+                  label: 'Table Builder',
+                  content: <CustomTable consoleData={sacConsoleData.customTableData} />,
+                  visible: true,
+                  alwaysMount: true,
+                },
+              ]
+            : []),
         ]}
       />
     </>

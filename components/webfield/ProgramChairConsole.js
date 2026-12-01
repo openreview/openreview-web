@@ -859,6 +859,7 @@ reasonFields: Object that contains content fields that may be in any of the note
  * "oneRowPer" is "submission" or the name of a stage: the official review, the meta review, the decision, a custom stage invitation or the meta review agreement.
  * A column is a key, or { "key", "label" } to rename it: "submission:number", "submission.<field>", "submission:reviewers" (also area_chairs, secondary_area_chairs, senior_area_chairs), "<Stage>:count", "<Stage>:signed_by", "<Stage>.<field>", "<Stage>.<field>:avg" (also min, max, spread).
  * A filter is text to find, or a comparison that starts with ==, !=, >, <, >= or <=.
+ * The senior area chair console takes the same setting, with the submissions assigned to the senior area chair.
  * @type {Object[]}
  * @default no default value
  * @example
