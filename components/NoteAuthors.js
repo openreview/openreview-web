@@ -224,7 +224,7 @@ export function consolidateInstitutions(authorInstitutions, officialInstitutions
           }
         : authorInstitution
     }),
-    (p) => p.domain
+    (p) => `${p.domain}|${p.country ?? ''}`
   )
 }
 
@@ -248,7 +248,10 @@ export const NoteAuthorsWithInstitutions = ({
 
   const institutionIndexMap = new Map(
     uniqueInstitutions.flatMap((institution, index) =>
-      (institution.domains ?? [institution.domain]).map((domain) => [domain, index + 1])
+      (institution.domains ?? [institution.domain]).map((domain) => [
+        `${domain}|${institution.country ?? ''}`,
+        index + 1,
+      ])
     )
   )
 
@@ -268,7 +271,9 @@ export const NoteAuthorsWithInstitutions = ({
     const institutionNumbers = [
       ...new Set(
         (author.institutions || [])
-          .map((institution) => institutionIndexMap.get(institution?.domain))
+          .map((institution) =>
+            institutionIndexMap.get(`${institution?.domain}|${institution?.country ?? ''}`)
+          )
           .filter(Boolean)
       ),
     ]
@@ -316,10 +321,12 @@ export const NoteAuthorsWithInstitutions = ({
       {uniqueInstitutions.length > 0 && (
         <div className="note-authors-institutions">
           {uniqueInstitutions.map((institution) => {
-            const institutionIndex = institutionIndexMap.get(institution.domain)
+            const institutionKey = `${institution.domain}|${institution.country ?? ''}`
+            const institutionIndex = institutionIndexMap.get(institutionKey)
             return (
-              <div key={institution.domain}>
+              <div key={institutionKey}>
                 <sup>{institutionIndex}</sup> {institution.name} ({institution.domain})
+                {institution.country ? ` - ${institution.country}` : ''}
               </div>
             )
           })}
