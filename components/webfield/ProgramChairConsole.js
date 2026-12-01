@@ -855,8 +855,8 @@ reasonFields: Object that contains content fields that may be in any of the note
 
 /**
  * @name ProgramChairConsoleConfig.customTables
- * @description Adds one tab per entry, showing a table of the console data with the entry's rows, columns, filters and sort.
- * "rows" is "submission" or the name of a stage: the official review, the meta review, the decision, a custom stage invitation or the meta review agreement.
+ * @description Adds one tab per entry, showing a table of the console data with one row per submission or per reply of a stage, and the entry's columns, filters and sort.
+ * "oneRowPer" is "submission" or the name of a stage: the official review, the meta review, the decision, a custom stage invitation or the meta review agreement.
  * A column is a key, or { "key", "label" } to rename it: "submission:number", "submission.<field>", "submission:reviewers" (also area_chairs, secondary_area_chairs, senior_area_chairs), "<Stage>:count", "<Stage>:signed_by", "<Stage>.<field>", "<Stage>.<field>:avg" (also min, max, spread).
  * A filter is text to find, or a comparison that starts with ==, !=, >, <, >= or <=.
  * @type {Object[]}
@@ -866,7 +866,7 @@ reasonFields: Object that contains content fields that may be in any of the note
  *   "customTables": [
  *     {
  *       "title": "Decision Overview",
- *       "rows": "submission",
+ *       "oneRowPer": "submission",
  *       "columns": [
  *         { "key": "submission:number", "label": "#" },
  *         "submission.title",
@@ -2274,16 +2274,18 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
             : []),
           ...(customTables
             ? [
-                ...customTables.map((table, index) => ({
+                ...customTables.map((tableConfig, index) => ({
                   id: `custom-table-${index + 1}`,
-                  label: table.title,
-                  content: <CustomTable table={table} pcConsoleData={pcConsoleData} />,
+                  label: tableConfig.title,
+                  content: (
+                    <CustomTable tableConfig={tableConfig} consoleData={pcConsoleData} />
+                  ),
                   visible: true,
                 })),
                 {
                   id: 'table-builder',
                   label: 'Table Builder',
-                  content: <CustomTable pcConsoleData={pcConsoleData} />,
+                  content: <CustomTable consoleData={pcConsoleData} />,
                   visible: true,
                   alwaysMount: true,
                 },
