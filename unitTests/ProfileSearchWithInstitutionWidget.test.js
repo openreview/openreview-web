@@ -640,10 +640,12 @@ describe('ProfileSearchWithInstitutionWidget', () => {
       // dropdown show both institutions
       userEvent.click(screen.getByRole('button', { name: 'Add Institution' }))
       expect(
-        screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
+        screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
       ).not.toBeChecked()
       expect(
-        screen.getByRole('checkbox', { name: 'Another Test Institution (another.test.edu)' })
+        screen.getByRole('checkbox', {
+          name: 'Another Test Institution (another.test.edu) - TC',
+        })
       ).not.toBeChecked()
     })
   })
@@ -747,7 +749,7 @@ describe('ProfileSearchWithInstitutionWidget', () => {
       // expand dropdown to show the institution checked
       userEvent.click(screen.getByRole('button', { name: '1 Institution added' }))
       expect(
-        screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
+        screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
       ).toBeChecked()
     })
   })
@@ -884,26 +886,30 @@ describe('ProfileSearchWithInstitutionWidget', () => {
     await waitFor(() => {
       expect(screen.getAllByRole('checkbox').length).toBe(5) // all options, current or not current
       expect(
-        screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
+        screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
       ).toBeChecked()
       expect(
-        screen.getByRole('checkbox', { name: 'Another Test Institution (another.test.edu)' })
-      ).not.toBeChecked()
-      expect(
         screen.getByRole('checkbox', {
-          name: 'Yet Another Test Institution (yet.another.test.edu)',
+          name: 'Another Test Institution (another.test.edu) - TC',
         })
       ).not.toBeChecked()
       expect(
         screen.getByRole('checkbox', {
-          name: 'Non Current Institution (not.current.test.edu)',
+          name: 'Yet Another Test Institution (yet.another.test.edu) - TC',
+        })
+      ).not.toBeChecked()
+      expect(
+        screen.getByRole('checkbox', {
+          name: 'Non Current Institution (not.current.test.edu) - TC',
         })
       ).not.toBeChecked()
     })
 
     // check another institution
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Another Test Institution (another.test.edu)' })
+      screen.getByRole('checkbox', {
+        name: 'Another Test Institution (another.test.edu) - TC',
+      })
     )
     await waitFor(() => {
       expect(onChange).toHaveBeenCalledWith(
@@ -970,7 +976,7 @@ describe('ProfileSearchWithInstitutionWidget', () => {
 
     // uncheck selected institution
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
+      screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
     )
     await waitFor(() => {
       expect(onChange).toHaveBeenCalledWith(
@@ -1106,46 +1112,54 @@ describe('ProfileSearchWithInstitutionWidget', () => {
     // institutions which do not match profile are still selected and are shown in red
     expect(screen.getAllByRole('checkbox').length).toBe(7)
     expect(
-      screen.getByRole('checkbox', { name: 'Old Test Institution (test.edu)' })
+      screen.getByRole('checkbox', { name: 'Old Test Institution (test.edu) - TC' })
     ).toBeChecked()
-    expect(screen.getByText('Old Test Institution (test.edu)')).toHaveClass('invalidValue')
-    expect(
-      screen.getByRole('checkbox', { name: 'Non existing Institution (non.existing)' })
-    ).toBeChecked()
-    expect(screen.getByText('Non existing Institution (non.existing)')).toHaveClass(
+    expect(screen.getByText('Old Test Institution (test.edu) - TC')).toHaveClass(
       'invalidValue'
     )
-    // same name and domain as the institution in profile
-    const anotherInstitutionOptions = screen.getAllByRole('checkbox', {
-      name: 'Another Test Institution (another.test.edu)',
-    })
-    const anotherInstitutionLabels = screen.getAllByText(
-      'Another Test Institution (another.test.edu)'
-    )
-    expect(anotherInstitutionOptions[0]).toBeChecked()
-    expect(anotherInstitutionLabels[0]).toHaveClass('invalidValue')
-    expect(anotherInstitutionOptions[1]).not.toBeChecked()
-    expect(anotherInstitutionLabels[1]).not.toHaveClass('invalidValue')
-    // institutions in profile
     expect(
-      screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
-    ).not.toBeChecked()
-    expect(screen.getByText('Test Institution (test.edu)')).not.toHaveClass('invalidValue')
+      screen.getByRole('checkbox', { name: 'Non existing Institution (non.existing) - TC' })
+    ).toBeChecked()
+    expect(screen.getByText('Non existing Institution (non.existing) - TC')).toHaveClass(
+      'invalidValue'
+    )
+    // same name and domain as the institution in profile but no country
+    expect(
+      screen.getByRole('checkbox', { name: 'Another Test Institution (another.test.edu)' })
+    ).toBeChecked()
+    expect(screen.getByText('Another Test Institution (another.test.edu)')).toHaveClass(
+      'invalidValue'
+    )
     expect(
       screen.getByRole('checkbox', {
-        name: 'Yet Another Test Institution (yet.another.test.edu)',
+        name: 'Another Test Institution (another.test.edu) - TC',
+      })
+    ).not.toBeChecked()
+    expect(
+      screen.getByText('Another Test Institution (another.test.edu) - TC')
+    ).not.toHaveClass('invalidValue')
+    // institutions in profile
+    expect(
+      screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
+    ).not.toBeChecked()
+    expect(screen.getByText('Test Institution (test.edu) - TC')).not.toHaveClass(
+      'invalidValue'
+    )
+    expect(
+      screen.getByRole('checkbox', {
+        name: 'Yet Another Test Institution (yet.another.test.edu) - TC',
       })
     ).toBeChecked()
     expect(
-      screen.getByText('Yet Another Test Institution (yet.another.test.edu)')
+      screen.getByText('Yet Another Test Institution (yet.another.test.edu) - TC')
     ).not.toHaveClass('invalidValue')
 
     // replace the renamed institution with the one in profile
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Old Test Institution (test.edu)' })
+      screen.getByRole('checkbox', { name: 'Old Test Institution (test.edu) - TC' })
     )
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })
+      screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
     )
     await waitFor(() => {
       expect(onChange).toHaveBeenLastCalledWith(
@@ -1258,13 +1272,16 @@ describe('ProfileSearchWithInstitutionWidget', () => {
     })
 
     // no institution is shown in red
-    expect(screen.getAllByRole('checkbox').length).toBe(4)
+    expect(screen.getAllByRole('checkbox').length).toBe(5)
     expect(screen.getByRole('checkbox', { name: 'Test Institution (test.edu)' })).toBeChecked()
     expect(screen.getByText('Test Institution (test.edu)')).not.toHaveClass('invalidValue')
     expect(
-      screen.getByRole('checkbox', { name: 'Another User Institution (another.edu)' })
+      screen.getByRole('checkbox', { name: 'Test Institution (test.edu) - TC' })
+    ).not.toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Another User Institution (another.edu) - TC' })
     ).toBeChecked()
-    expect(screen.getByText('Another User Institution (another.edu)')).not.toHaveClass(
+    expect(screen.getByText('Another User Institution (another.edu) - TC')).not.toHaveClass(
       'invalidValue'
     )
 
@@ -2149,7 +2166,7 @@ describe('ProfileSearchWithInstitutionWidget', () => {
 
     // uncheck an institution from ~test_id2
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Another User Institution (another.edu)' })
+      screen.getByRole('checkbox', { name: 'Another User Institution (another.edu) - TC' })
     )
     await waitFor(() => {
       expect(onChange).toHaveBeenLastCalledWith(
