@@ -196,6 +196,7 @@ const SeniorAreaChairConsole = ({ appContext }) => {
           })
         : Promise.resolve([])
       // #endregion
+
       const [
         notes,
         invitations,
@@ -397,10 +398,10 @@ const SeniorAreaChairConsole = ({ appContext }) => {
               note.details.replies.filter((reply) => isStageReply(reply, note.number)),
             ])
           )
-        const hasInvitation = (reply, number, stageName) =>
+        const hasPaperInvitation = (reply, number, stageName) =>
           reply.invitations.includes(`${venueId}/${submissionName}${number}/-/${stageName}`)
-        const hasInvitationName = (reply, stageName) =>
-          reply.invitations.some((id) => id.includes(`/-/${stageName}`))
+        const hasStageInvitationName = (reply, stageName) =>
+          reply.invitations.some((id) => id.endsWith(`/-/${stageName}`))
         customTableData = {
           notes: activeNotes,
           invitations: formInvitations,
@@ -408,33 +409,29 @@ const SeniorAreaChairConsole = ({ appContext }) => {
           paperGroups: {
             reviewerGroups,
             areaChairGroups,
-            seniorAreaChairGroups: seniorAreaChairGroups.map((p) => ({
-              noteNumber: getNumberFromGroup(p.id, submissionName),
-              ...p,
-            })),
             anonReviewerGroups,
             anonAreaChairGroups,
           },
           officialReviewsByPaperNumberMap: getRepliesByNumber((reply, number) =>
-            hasInvitation(reply, number, officialReviewName)
+            hasPaperInvitation(reply, number, officialReviewName)
           ),
           metaReviewsByPaperNumberMap: getRepliesByNumber((reply, number) =>
-            hasInvitation(reply, number, officialMetaReviewName)
+            hasPaperInvitation(reply, number, officialMetaReviewName)
           ),
           decisionByPaperNumberMap: new Map(
             activeNotes.map((note) => [
               note.number,
               note.details.replies.find((reply) =>
-                hasInvitation(reply, note.number, decisionName)
+                hasPaperInvitation(reply, note.number, decisionName)
               ),
             ])
           ),
           customStageReviewsByPaperNumberMap: getRepliesByNumber((reply) =>
-            (customStageInvitations ?? []).some((p) => hasInvitationName(reply, p.name))
+            (customStageInvitations ?? []).some((p) => hasStageInvitationName(reply, p.name))
           ),
           metaReviewAgreementsByPaperNumberMap: metaReviewAgreementConfig
             ? getRepliesByNumber((reply) =>
-                hasInvitationName(reply, metaReviewAgreementConfig.name)
+                hasStageInvitationName(reply, metaReviewAgreementConfig.name)
               )
             : new Map(),
         }

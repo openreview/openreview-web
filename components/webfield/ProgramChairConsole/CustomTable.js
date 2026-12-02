@@ -16,21 +16,18 @@ import {
 import { Button, Flex, Input, Select, Table, theme, Typography } from 'antd'
 import copy from 'copy-to-clipboard'
 import { createContext, Fragment, useContext, useMemo, useState } from 'react'
-import {
-  parseNumberField,
-  pluralizeString,
-  prettyField,
-  prettyId,
-  urlFromGroupId,
-} from '../../../lib/utils'
+import { pluralizeString, prettyField, prettyId, urlFromGroupId } from '../../../lib/utils'
 import { evaluateOperator } from '../../../lib/webfield-utils'
 import ExportFile from '../../ExportFile'
 import LoadingSpinner from '../../LoadingSpinner'
 import WebFieldContext from '../../WebFieldContext'
 
 const toNumber = (value) => {
-  const number = parseNumberField(value)
-  return Number.isNaN(number) ? null : number
+  if (typeof value === 'number') return Number.isNaN(value) ? null : value
+  if (typeof value !== 'string') return null
+  const numberString = value.split(':')[0].trim()
+  const number = Number(numberString)
+  return numberString === '' || Number.isNaN(number) ? null : number
 }
 
 const parseColumnKey = (key) => {
@@ -102,7 +99,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
   const [draggedColumnKey, setDraggedColumnKey] = useState(null)
   const sensors = useSensors(useSensor(PointerSensor))
 
-  const tableData = useMemo(() => {
+  const lookups = useMemo(() => {
     if (!consoleData?.notes) return null
     const { notes, invitations = [], paperGroups = {}, allProfilesMap } = consoleData
 
@@ -209,7 +206,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
         ),
       }))
 
-    const getSignature = (number, reply) => {
+    const getSignerName = (number, reply) => {
       const signature = reply.signatures?.[0]
       if (!signature) return null
       const signedById =
@@ -227,13 +224,13 @@ export default function CustomTable({ tableConfig, consoleData }) {
       roleMemberIds,
       submissionFields: getFields(submissionId, notes),
       workflowStages,
-      getSignature,
+      getSignerName,
     }
   }, [consoleData])
 
   const rows = useMemo(() => {
-    if (!tableData) return []
-    const workflowStagesByName = new Map(tableData.workflowStages.map((p) => [p.name, p]))
+    if (!lookups) return []
+    const workflowStagesByName = new Map(lookups.workflowStages.map((p) => [p.name, p]))
     const getStageReplies = (source, number) =>
       workflowStagesByName.get(source)?.getReplies(number) ?? []
 
@@ -243,15 +240,17 @@ export default function CustomTable({ tableConfig, consoleData }) {
       let sourceNotes = [note]
       if (source !== 'submission') {
         sourceNotes =
-          reply && source === oneRowPer ? [reply] : getStageReplies(source, note.number)
+          source === oneRowPer && !['count', 'summary'].includes(kind)
+            ? [reply]
+            : getStageReplies(source, note.number)
       }
       if (kind === 'count') return sourceNotes.length
 
       let values
       if (kind === 'role') {
-        values = (tableData.roleMemberIds[role]?.get(note.number) ?? []).map(tableData.getName)
+        values = (lookups.roleMemberIds[role]?.get(note.number) ?? []).map(lookups.getName)
       } else if (kind === 'signed_by') {
-        values = sourceNotes.map((p) => tableData.getSignature(note.number, p))
+        values = sourceNotes.map((p) => lookups.getSignerName(note.number, p))
       } else {
         values = sourceNotes.flatMap((p) => p.content?.[field]?.value)
       }
@@ -266,7 +265,11 @@ export default function CustomTable({ tableConfig, consoleData }) {
         if (!numbers.length) return null
         switch (summary) {
           case 'avg':
-            return numbers.reduce((sum, p) => sum + p, 0) / numbers.length
+            return (
+              Math.round(
+                (numbers.reduce((sum, curr) => sum + curr, 0) / numbers.length) * 100
+              ) / 100
+            )
           case 'min':
             return Math.min(...numbers)
           case 'max':
@@ -283,8 +286,8 @@ export default function CustomTable({ tableConfig, consoleData }) {
 
     const records =
       oneRowPer === 'submission'
-        ? tableData.notes.map((note) => ({ key: note.id, note }))
-        : tableData.notes.flatMap((note) =>
+        ? lookups.notes.map((note) => ({ key: note.id, note }))
+        : lookups.notes.flatMap((note) =>
             getStageReplies(oneRowPer, note.number).map((reply) => ({
               key: reply.id,
               note,
@@ -298,9 +301,9 @@ export default function CustomTable({ tableConfig, consoleData }) {
         parsedColumns.map((column) => [column.key, getCellValue(column, record)])
       ),
     }))
-  }, [tableData, oneRowPer, columnKeys])
+  }, [lookups, oneRowPer, columnKeys])
 
-  if (!tableData) return <LoadingSpinner />
+  if (!lookups) return <LoadingSpinner />
 
   const configuredLabels = Object.fromEntries(
     (tableConfig?.columns ?? []).flatMap((p) => (p?.label ? [[p.key, p.label]] : []))
@@ -337,15 +340,15 @@ export default function CustomTable({ tableConfig, consoleData }) {
     }
     const fields =
       source === 'submission'
-        ? tableData.submissionFields
-        : tableData.workflowStages.find((p) => p.name === source)?.fields
+        ? lookups.submissionFields
+        : lookups.workflowStages.find((p) => p.name === source)?.fields
     return {
       ...column,
-      label: configuredLabels[key] ?? label,
-      optionLabel:
-        source === 'submission' || kind === 'count'
+      label:
+        configuredLabels[key] ??
+        (source === 'submission' || kind === 'count'
           ? label
-          : `${prettyField(source)} ${label}`,
+          : `${prettyField(source)} ${label}`),
       isNumber:
         kind === 'field'
           ? (fields?.find((p) => p.name === field)?.isNumber ?? false)
@@ -356,8 +359,9 @@ export default function CustomTable({ tableConfig, consoleData }) {
   const comparisonOperators = ['>', '<', '>=', '<=']
   const selectedColumns = columnKeys.map((key) => {
     const column = describeColumn(key)
-    const [, operator = '=', target] =
-      (filters[key] ?? '').trim().match(/^(==|!=|>=|<=|>|<|=)?\s*(.*)$/s) ?? []
+    const [, operator = '=', target] = (filters[key] ?? '')
+      .trim()
+      .match(/^(==|!=|>=|<=|>|<|=)?\s*(.*)$/)
     if (!target) return column
     const targetNumber = column.isNumber ? toNumber(target) : null
     return {
@@ -381,10 +385,10 @@ export default function CustomTable({ tableConfig, consoleData }) {
         return typeof p === 'number' ? String(p) : p
       })
       try {
-        if (comparisonOperators.includes(operator)) {
-          return items.some((p) => evaluateOperator(operator, p, target))
+        if (operator === '!=') {
+          return items.every((p) => p === null || evaluateOperator('!=', p, target))
         }
-        return evaluateOperator(operator, items.length > 1 ? items : items[0], target)
+        return items.some((p) => evaluateOperator(operator, p, target))
       } catch {
         return true
       }
@@ -431,11 +435,11 @@ export default function CustomTable({ tableConfig, consoleData }) {
     const text = formatCellValue(value, column)
     const content =
       column.kind === 'role'
-        ? tableData.roleMemberIds[column.role].get(row.note.number).map((id, index) => (
+        ? lookups.roleMemberIds[column.role].get(row.note.number).map((id, index) => (
             <Fragment key={id}>
               {index > 0 && ', '}
               <a href={urlFromGroupId(id)} target="_blank" rel="noopener noreferrer">
-                {tableData.getName(id)}
+                {lookups.getName(id)}
               </a>
             </Fragment>
           ))
@@ -483,11 +487,11 @@ export default function CustomTable({ tableConfig, consoleData }) {
       label: prettyField(submissionName),
       keys: [
         'submission:number',
-        ...tableData.submissionFields.map(({ name }) => `submission.${name}`),
-        ...Object.keys(tableData.roleMemberIds).map((p) => `submission:${p}`),
+        ...lookups.submissionFields.map(({ name }) => `submission.${name}`),
+        ...Object.keys(lookups.roleMemberIds).map((p) => `submission:${p}`),
       ],
     },
-    ...tableData.workflowStages.map((stage) => ({
+    ...lookups.workflowStages.map((stage) => ({
       source: stage.name,
       label: prettyField(stage.name),
       keys: [
@@ -528,7 +532,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
           onChange={setOneRowPer}
           options={[
             { value: 'submission', label: `One row per ${submissionName.toLowerCase()}` },
-            ...tableData.workflowStages.map((p) => ({
+            ...lookups.workflowStages.map((p) => ({
               value: p.name,
               label: `One row per ${prettyField(p.name).toLowerCase()}`,
             })),
@@ -556,7 +560,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
         options={optionGroups.map(({ label, keys }) => ({
           label,
           title: label,
-          options: keys.map((key) => ({ value: key, label: describeColumn(key).optionLabel })),
+          options: keys.map((key) => ({ value: key, label: describeColumn(key).label })),
         }))}
         showSearch={{ optionFilterProp: 'label' }}
         style={{ width: '100%' }}
