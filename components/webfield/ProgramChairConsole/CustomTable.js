@@ -356,8 +356,36 @@ export default function CustomTable({ tableConfig, consoleData }) {
     }
   }
 
+  const optionGroups = [
+    {
+      source: 'submission',
+      label: prettyField(submissionName),
+      keys: [
+        'submission:number',
+        ...lookups.submissionFields.map(({ name }) => `submission.${name}`),
+        ...Object.keys(lookups.roleMemberIds).map((p) => `submission:${p}`),
+      ],
+    },
+    ...lookups.workflowStages.map((stage) => ({
+      source: stage.name,
+      label: prettyField(stage.name),
+      keys: [
+        `${stage.name}:count`,
+        `${stage.name}:signed_by`,
+        ...stage.fields.flatMap(({ name: field, isNumber }) => [
+          `${stage.name}.${field}`,
+          ...(isNumber
+            ? ['avg', 'min', 'max', 'spread'].map((p) => `${stage.name}.${field}:${p}`)
+            : []),
+        ]),
+      ],
+    })),
+  ]
+  const validKeys = new Set(optionGroups.flatMap((p) => p.keys))
+  const validColumnKeys = columnKeys.filter((key) => validKeys.has(key))
+
   const comparisonOperators = ['>', '<', '>=', '<=']
-  const selectedColumns = columnKeys.map((key) => {
+  const selectedColumns = validColumnKeys.map((key) => {
     const column = describeColumn(key)
     const [, operator = '=', target] = (filters[key] ?? '')
       .trim()
@@ -459,14 +487,16 @@ export default function CustomTable({ tableConfig, consoleData }) {
 
   const copyConfig = () => {
     const activeFilters = Object.fromEntries(
-      columnKeys.flatMap((key) => (filters[key]?.trim() ? [[key, filters[key].trim()]] : []))
+      validColumnKeys.flatMap((key) =>
+        filters[key]?.trim() ? [[key, filters[key].trim()]] : []
+      )
     )
     copy(
       JSON.stringify(
         {
           title: tableTitle,
           oneRowPer,
-          columns: columnKeys.map((key) =>
+          columns: validColumnKeys.map((key) =>
             configuredLabels[key] ? { key, label: configuredLabels[key] } : key
           ),
           ...(Object.keys(activeFilters).length > 0 && { filters: activeFilters }),
@@ -480,43 +510,6 @@ export default function CustomTable({ tableConfig, consoleData }) {
       'Table config copied. Add it to customTables in the web config of the console to show it as a tab.'
     )
   }
-
-  const optionGroups = [
-    {
-      source: 'submission',
-      label: prettyField(submissionName),
-      keys: [
-        'submission:number',
-        ...lookups.submissionFields.map(({ name }) => `submission.${name}`),
-        ...Object.keys(lookups.roleMemberIds).map((p) => `submission:${p}`),
-      ],
-    },
-    ...lookups.workflowStages.map((stage) => ({
-      source: stage.name,
-      label: prettyField(stage.name),
-      keys: [
-        `${stage.name}:count`,
-        `${stage.name}:signed_by`,
-        ...stage.fields.flatMap(({ name: field, isNumber }) => [
-          `${stage.name}.${field}`,
-          ...(isNumber
-            ? ['avg', 'min', 'max', 'spread'].map((p) => `${stage.name}.${field}:${p}`)
-            : []),
-        ]),
-      ],
-    })),
-  ]
-
-  columnKeys.forEach((key) => {
-    if (optionGroups.some((group) => group.keys.includes(key))) return
-    const { source } = parseColumnKey(key)
-    let group = optionGroups.find((p) => p.source === source)
-    if (!group) {
-      group = { source, label: prettyField(source), keys: [] }
-      optionGroups.push(group)
-    }
-    group.keys.push(key)
-  })
 
   return (
     <Flex vertical gap="small">
@@ -555,7 +548,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
         mode="multiple"
         menuItemSelectedIcon={null}
         placeholder="Select columns to display"
-        value={columnKeys}
+        value={validColumnKeys}
         onChange={setColumnKeys}
         options={optionGroups.map(({ label, keys }) => ({
           label,
@@ -569,7 +562,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
         A filter matches text anywhere in a cell, or compares when it starts with an operator:
         ==, !=, &gt;, &lt;, &gt;=, &lt;=
       </Typography.Text>
-      {columnKeys.length === 0 ? (
+      {validColumnKeys.length === 0 ? (
         <Typography.Text type="secondary" italic>
           No column is selected.
         </Typography.Text>
@@ -587,7 +580,7 @@ export default function CustomTable({ tableConfig, consoleData }) {
             )
           }}
         >
-          <SortableContext items={columnKeys} strategy={horizontalListSortingStrategy}>
+          <SortableContext items={validColumnKeys} strategy={horizontalListSortingStrategy}>
             <Table
               size="small"
               rowKey="key"
