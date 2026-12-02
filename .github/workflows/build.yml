@@ -164,7 +164,7 @@ jobs:
         with:
           # For explanation see https://nextjs.org/docs/advanced-features/ci-build-caching#github-actions
           path: openreview-web/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-${{ hashFiles('openreview-web/**.js') }}
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-${{ hashFiles('openreview-web/**/*.js', 'openreview-web/**/*.scss') }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-
       - name: Setup openreview-web
