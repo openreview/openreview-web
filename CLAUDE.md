@@ -34,7 +34,7 @@ API startup takes time. When running `cleanStart` in the background, periodicall
 
 ### Running Tests
 
-Setup tests must run first before any e2e suite. Test suites: `tests/e2e_1`, `tests/e2e_2`, `tests/e2e_3`. Tests are TypeScript files. Shared helpers and test constants are in `tests/utils/api-helper.js`.
+Setup tests must run first before any e2e suite. Test suites: `tests/e2e_1`, `tests/e2e_2`, `tests/e2e_3`, `tests/e2e_4`. Tests are TypeScript files. Shared helpers and test constants are in `tests/utils/api-helper.js`.
 
 ```sh
 # Run setup tests first (required before other test suites)
@@ -47,4 +47,4 @@ testcafe chrome tests/e2e_1
 npm run unit-test
 ```
 
-Note: The `npm run test` script uses headless firefox with concurrency/parallelism for CI. For local development, run test suites individually with `chrome` instead.
+Note: CI runs `npm run test:accounts` and `npm run test:venues` on two separate runners. `tests/e2e_1` and `tests/e2e_4` need only the users from `tests/setup` (its "Set up users" test); `tests/e2e_2`, `tests/e2e_3` and the redbutton suites need the venues it sets up. Put a new test file in a suite whose runner has the data it needs. `npm run test` runs everything on one machine. For local development, run test suites individually with `chrome` instead.
