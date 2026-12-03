@@ -75,6 +75,11 @@ fixture`Set up test data`.before(async (ctx) => {
   return ctx
 })
 
+// e2e_1 and e2e_4 only need the users.
+test('Set up users', async (t) => {
+  await t.expect(t.fixtureCtx.hasTaskUserToken).ok()
+})
+
 test('Set up TestVenue', async (t) => {
   const submissionDate = new Date(Date.now() + 48 * 60 * 60 * 1000)
   const submissionDateString = `${submissionDate.getFullYear()}/${
