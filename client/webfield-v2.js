@@ -583,6 +583,7 @@ module.exports = (function () {
           filter: filter,
           defaultSubject: options.reminderOptions.defaultSubject,
           defaultBody: defaultBody,
+          replyTo: options.reminderOptions.replyTo,
         })
         $('body').append(modalHtml)
 
@@ -606,6 +607,11 @@ module.exports = (function () {
         var messageContent = $('#message-reviewers-modal textarea[name="message"]')
           .val()
           .trim()
+        var replyTo = $('#message-reviewers-modal input[name="replyto"]').val().trim()
+        if (replyTo && !view.isValidEmail(replyTo.toLowerCase())) {
+          promptError('Reply to email is invalid.')
+          return false
+        }
         var filter = $(this)[0].dataset.filter
 
         var menuOption = options.reminderOptions.menu.find(function (menu) {
@@ -641,7 +647,7 @@ module.exports = (function () {
               message: messageContent,
               subject: subject,
               forumUrl: user.forumUrl,
-              replyTo: options.reminderOptions.replyTo,
+              replyTo: replyTo || undefined,
               invitation:
                 options.reminderOptions.messageInvitationId &&
                 options.reminderOptions.messageInvitationId.replace('{number}', user.number),
@@ -704,12 +710,17 @@ module.exports = (function () {
         var paperNumber = $link.data('paperNumber')
 
         var sendReviewerReminderEmails = function (e) {
+          var replyTo = $('#message-reviewers-modal input[name="replyto"]').val().trim()
+          if (replyTo && !view.isValidEmail(replyTo.toLowerCase())) {
+            promptError('Reply to email is invalid.')
+            return false
+          }
           var postData = {
             groups: [userId],
             forumUrl: forumUrl,
             subject: $('#message-reviewers-modal input[name="subject"]').val().trim(),
             message: $('#message-reviewers-modal textarea[name="message"]').val().trim(),
-            replyTo: options.reminderOptions.replyTo,
+            replyTo: replyTo || undefined,
             invitation:
               options.reminderOptions.messageInvitationId &&
               options.reminderOptions.messageInvitationId.replace('{number}', paperNumber),
@@ -732,6 +743,7 @@ module.exports = (function () {
           forumUrl: forumUrl,
           defaultSubject: options.reminderOptions.defaultSubject,
           defaultBody: options.reminderOptions.defaultBody,
+          replyTo: options.reminderOptions.replyTo,
         })
         $('#message-reviewers-modal').remove()
         $('body').append(modalHtml)

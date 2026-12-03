@@ -6,7 +6,7 @@ import BasicModal from '../../BasicModal'
 import WebFieldContext from '../../WebFieldContext'
 import BaseMenuBar from '../BaseMenuBar'
 import QuerySearchInfoModal from '../QuerySearchInfoModal'
-import { pluralizeString, prettyField } from '../../../lib/utils'
+import { isValidEmail, pluralizeString, prettyField } from '../../../lib/utils'
 
 export const MessageACSACModal = ({
   tableRowsDisplayed: tableRows,
@@ -29,15 +29,22 @@ export const MessageACSACModal = ({
   const [error, setError] = useState(null)
   const [subject, setSubject] = useState(`${shortPhrase} Reminder`)
   const [message, setMessage] = useState(null)
+  const [replyTo, setReplyTo] = useState(emailReplyTo ?? '')
   const primaryButtonText = currentStep === 1 ? 'Next' : 'Confirm & Send Messages'
   const [recipientsInfo, setRecipientsInfo] = useState([])
   const totalMessagesCount = recipientsInfo.length
+  const cleanReplyTo = replyTo.trim()
   const messageInvitationId = isMessageSeniorAreaChairs
     ? messageSeniorAreaChairsInvitationId
     : messageAreaChairsInvitationId
 
   const handlePrimaryButtonClick = async () => {
     if (currentStep === 1) {
+      if (cleanReplyTo && !isValidEmail(cleanReplyTo)) {
+        setError('Reply to email is invalid.')
+        return
+      }
+      setError(null)
       setCurrentStep(2)
       return
     }
@@ -50,7 +57,7 @@ export const MessageACSACModal = ({
         subject,
         message,
         parentGroup: messageParentGroup,
-        replyTo: emailReplyTo,
+        ...(cleanReplyTo && { replyTo: cleanReplyTo }),
       })
       $(
         `#${isMessageSeniorAreaChairs ? 'message-seniorareachairs' : 'message-areachairs'}`
@@ -154,6 +161,18 @@ export const MessageACSACModal = ({
               value={subject}
               required
               onChange={(e) => setSubject(e.target.value)}
+            />
+            <label htmlFor="replyto">Reply To</label>
+            <p className="hint">
+              Replies from recipients will be sent to this address, and recipients will see it.
+              Enter your own email address to receive their replies directly.
+            </p>
+            <input
+              type="text"
+              name="replyto"
+              className="form-control"
+              value={replyTo}
+              onChange={(e) => setReplyTo(e.target.value)}
             />
             <label htmlFor="message">Email Body</label>
             <textarea
