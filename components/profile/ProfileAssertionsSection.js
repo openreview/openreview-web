@@ -8,6 +8,7 @@ import ActionButton from '../../app/user/moderation/ActionButton'
 import api from '../../lib/api-client'
 import { formatDateTime, prettyInvitationId } from '../../lib/utils'
 import Icon from '../Icon'
+import LoadingIcon from '../LoadingIcon'
 
 import {
   colors,
@@ -184,7 +185,10 @@ const ProfileAssertionsSection = ({ profileAssertions, onAssertionUpdated }) => 
       {orderBy(profileAssertions, ['tcdate'], ['desc']).map((assertion) => {
         const deleteOrRestoreButton = (
           <ActionButton
-            loading={pendingProfileAssertionId === assertion.id}
+            iconPlacement="end"
+            loading={
+              pendingProfileAssertionId === assertion.id ? { icon: <LoadingIcon /> } : false
+            }
             onClick={() => deleteRestoreProfileAssertion(assertion)}
           >
             {assertion.ddate ? (
