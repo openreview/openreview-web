@@ -289,31 +289,27 @@ const ProfilePreviewModal = ({
             <MessagesSection email={profileToPreview.preferredEmail} rejectMessagesOnly />
           </ProfileViewSection>
         )}
-        {contentToShow?.includes('profileAssertions') &&
-          profileAssertions &&
-          (profileAssertions.length > 0 ? (
-            <ProfileViewSection title="Profile Assertions">
-              <ProfileAssertionsSection
-                profileAssertions={profileAssertions}
-                onAssertionUpdated={(updatedAssertion) =>
-                  setProfileAssertions((assertions) =>
-                    assertions.map((p) =>
-                      p.id === updatedAssertion.id ? updatedAssertion : p
-                    )
-                  )
-                }
-              />
-            </ProfileViewSection>
-          ) : (
-            profileToPreview.pastStates && (
-              <ProfileViewSection title="Past States">
-                <PastStatesSection
-                  email={profileToPreview.preferredEmail}
-                  pastStates={profileToPreview.pastStates}
-                />
-              </ProfileViewSection>
-            )
-          ))}
+        {contentToShow?.includes('profileAssertions') && profileAssertions?.length > 0 && (
+          <ProfileViewSection title="Profile Assertions">
+            <ProfileAssertionsSection
+              profileAssertions={profileAssertions}
+              onAssertionUpdated={(updatedAssertion) =>
+                setProfileAssertions((assertions) =>
+                  assertions.map((p) => (p.id === updatedAssertion.id ? updatedAssertion : p))
+                )
+              }
+            />
+          </ProfileViewSection>
+        )}
+        {contentToShow?.includes('profileAssertions') && profileToPreview.pastStates && (
+          <ProfileViewSection title="Past States">
+            <PastStatesSection
+              key={profileToPreview.id}
+              email={profileToPreview.preferredEmail}
+              pastStates={profileToPreview.pastStates}
+            />
+          </ProfileViewSection>
+        )}
         {contentToShow?.includes('identityDocuments') && (
           <>
             {profileDocuments?.some((document) => document.type === 'parentalConsent') && (
