@@ -2,7 +2,7 @@ import { Button, Flex, Modal, Select, Space, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../../lib/api-client'
 import { deleteIdentityDocuments } from '../../lib/profile-moderation'
 import { formatDateTime, getDeviceFromUserAgent, inflect } from '../../lib/utils'
@@ -38,6 +38,7 @@ const ProfilePreviewModal = ({
   const [error, setError] = useState(null)
   const [isLoadingTags, setIsLoadingTags] = useState(false)
   const [openTagOptions, setOpenTagOptions] = useState(false)
+  const latestProfileIdRef = useRef(null)
   const router = useRouter()
 
   const needsModeration = profileToPreview?.state === 'Needs Moderation'
@@ -63,6 +64,7 @@ const ProfilePreviewModal = ({
     } catch (apiError) {
       promptError(apiError)
     }
+    if (profileToPreview.id !== latestProfileIdRef.current) return
     if (apiRes.notes) {
       const sortedNotes = sortFn ? sortFn(apiRes.notes) : apiRes.notes
       setPublications(sortedNotes)
@@ -75,8 +77,10 @@ const ProfilePreviewModal = ({
       const result = await api.get('/tags', {
         profile: profileToPreview.id,
       })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setTags(result.tags)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -87,8 +91,10 @@ const ProfilePreviewModal = ({
         profileId: profileToPreview.id,
         trash: true,
       })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setProfileDocuments(profileDocuments)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -125,8 +131,10 @@ const ProfilePreviewModal = ({
       const { assertions } = await api.get('/profiles/assertions', {
         'profile.id': profileToPreview.id,
       })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setProfileAssertions(assertions ?? [])
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -134,8 +142,10 @@ const ProfilePreviewModal = ({
   const loadLoginActivity = async () => {
     try {
       const result = await api.get('/profiles/activity', { id: profileToPreview.id })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setLoginActivity(result)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -193,7 +203,10 @@ const ProfilePreviewModal = ({
   }, [profileToPreview, needsModeration])
 
   useEffect(() => {
+    latestProfileIdRef.current = profileToPreview?.id
+    setPublications(null)
     setTags([])
+    setProfileDocuments(null)
     setProfileAssertions(null)
     setLoginActivity(null)
     setError(null)
