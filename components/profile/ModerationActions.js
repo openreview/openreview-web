@@ -1,6 +1,6 @@
 import { Button, Flex, Input, Select, Space } from 'antd'
 import { useMemo, useState } from 'react'
-import { getRejectionReasons } from '../../lib/utils'
+import { getCurrentInstitutionName, getRejectionReasons } from '../../lib/utils'
 
 const invalidInfoWarning =
   "Submitting invalid info is a violation of OpenReview's Terms and Conditions (https://openreview.net/legal/terms) which may result in terminating your access to the system."
@@ -17,12 +17,11 @@ const ModerationActions = ({
   const [rejectionLabels, setRejectionLabels] = useState([])
   const [isRejecting, setIsRejecting] = useState(false)
 
-  const rejectionReasons = useMemo(() => {
-    const currentInstitutionName = profile?.history?.find(
-      (p) => !p.end || p.end >= new Date().getFullYear()
-    )?.institution?.name
-    return getRejectionReasons(profileStateInvitation, currentInstitutionName)
-  }, [profileStateInvitation, profile?.history])
+  const rejectionReasons = useMemo(
+    () =>
+      getRejectionReasons(profileStateInvitation, getCurrentInstitutionName(profile?.history)),
+    [profileStateInvitation, profile?.history]
+  )
   const missingInstitutionalEmailRejectOption = rejectionReasons.find(
     (p) => p.value === 'Institutional Email is missing'
   )

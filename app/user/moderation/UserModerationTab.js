@@ -31,6 +31,7 @@ import { acceptProfile, rejectProfile } from '../../../lib/profile-moderation'
 import { formatProfileData } from '../../../lib/profiles'
 import {
   formatDateTime,
+  getCurrentInstitutionName,
   getRejectionReasons,
   inflect,
   isValidDomain,
@@ -56,9 +57,7 @@ export const RejectionModal = ({
   const [rejectionMessage, setRejectionMessage] = useState('')
   const [rejectionLabels, setRejectionLabels] = useState([])
 
-  const currentInstitutionName = profileToReject?.content?.history?.find(
-    (p) => !p.end || p.end >= new Date().getFullYear()
-  )?.institution?.name
+  const currentInstitutionName = getCurrentInstitutionName(profileToReject?.content?.history)
 
   const rejectionReasons = getRejectionReasons(profileStateInvitation, currentInstitutionName)
 
