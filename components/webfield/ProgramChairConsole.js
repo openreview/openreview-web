@@ -20,6 +20,7 @@ import {
   getRoleHashFragment,
   formatDateTime,
 } from '../../lib/utils'
+import { getReplyParentInvitationIds } from '../../lib/webfield-utils'
 import ErrorDisplay from '../ErrorDisplay'
 import LoadingSpinner from '../LoadingSpinner'
 import SpinnerButton from '../SpinnerButton'
@@ -99,6 +100,7 @@ import SeniorAreaChairStatus from './ProgramChairConsole/SeniorAreaChairStatus'
  * @property {string} ithenticateInvitationId optional
  * @property {Object[]} displayReplyInvitations optional
  * @property {Object} metaReviewAgreementConfig optional
+ * @property {string[]} additionalReplyInvitations optional
  * @property {boolean} useCache optional
  * @property {string} ethicsReviewersName optional
  * @property {string} ethicsChairsName optional
@@ -445,7 +447,7 @@ import SeniorAreaChairStatus from './ProgramChairConsole/SeniorAreaChairStatus'
 
 /**
  * @name ProgramChairConsoleConfig.paperStatusExportColumns
- * @description Extra export columns for the paper status table. This is an array of objects, where each object has: `header` (column title) and `getValue` (function body string executed with `row` in scope). getValue can get rather complex and the char escape should be handled carefully.
+ * @description Extra export columns for the paper status table. This is an array of objects, where each object has: `header` (column title) and `getValue` (function body string executed with `row` in scope). getValue can get rather complex and the char escape should be handled carefully. `row.note.details.replies` only contains the replies loaded by the console, see additionalReplyInvitations.
  * @type {Object[]}
  * @default no default value
  * @example <caption>basic exmaple</caption>
@@ -505,7 +507,7 @@ return SACRecommendationNote ? \`\${SACRecommendationNote.content.decision?.valu
 
 /**
  * @name ProgramChairConsoleConfig.propertiesAllowed
- * @description Additional query-search properties for paper status. Supports paths array and function strings.
+ * @description Additional query-search properties for paper status. Supports paths array and function strings. `row.note.details.replies` only contains the replies loaded by the console, see additionalReplyInvitations.
  * @type {Object}
  * @default no default value
  * @example
@@ -529,11 +531,9 @@ return officialReviews.length;
  * {
  *   "areaChairStatusPropertiesAllowed": {
  *     "name": ["areaChairProfile.preferredName"],
- *     "numTotalReplyCount": `
-            const notesAssigned = row.notes
-            const replyCounts = notesAssigned.map(note => note.replyCount ?? 0)
-            const totalReplyCount = replyCounts.reduce((sum, count) => sum + count, 0)
-            return totalReplyCount
+ *     "numPapersWithoutMetaReview": `
+            const notesAssigned = row.notes ?? []
+            return notesAssigned.length - row.numCompletedMetaReviews
           `,
  *   }
  * }
@@ -810,6 +810,15 @@ reasonFields: Object that contains content fields that may be in any of the note
  */
 
 /**
+ * @name ProgramChairConsoleConfig.additionalReplyInvitations
+ * @description Replies are loaded by parent invitation (`${venueId}/-/${name}`) instead of loading every forum reply. The console always loads officialReviewName, officialMetaReviewName, decisionName, customStageInvitations, metaReviewAgreementConfig, displayReplyInvitations and the reason/response invitations of submissionContentFields. List here the names of any other reply invitations that paperStatusExportColumns or propertiesAllowed read from `row.note.details.replies`.
+ * @type {string[]}
+ * @default []
+ * @example
+ * { "additionalReplyInvitations": ["SAC_Recommendation", "Emergency_Declaration"] }
+ */
+
+/**
  * @name ProgramChairConsoleConfig.useCache
  * @description If true, PC console loads/saves data via console cache and shows reload banner.
  * @type {boolean}
@@ -853,6 +862,7 @@ reasonFields: Object that contains content fields that may be in any of the note
 // #endregion
 
 const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
+  const webfieldConfig = useContext(WebFieldContext)
   const {
     header,
     entity: group,
@@ -919,7 +929,7 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
     ethicsReviewersName = 'Ethics_Reviewers',
     ethicsChairsName = 'Ethics_Chairs',
     domainContent = {},
-  } = useContext(WebFieldContext)
+  } = webfieldConfig
   const { setBannerContent } = appContext ?? {}
   const { user, isRefreshing } = useUser()
   const query = useSearchParams()
@@ -1072,8 +1082,7 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
         '/notes',
         {
           invitation: submissionId,
-          details: 'replies',
-          select: 'id,number,forum,content,details,invitations,readers',
+          select: 'id,number,forum,content,invitations,readers',
           sort: 'number:asc',
           domain: venueId,
         },
@@ -1086,6 +1095,18 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
         }
       )
       // #endregion
+
+      const repliesP = Promise.all(
+        getReplyParentInvitationIds(webfieldConfig).map((parentInvitationId) =>
+          api
+            .get('/notes', {
+              parentInvitations: parentInvitationId,
+              domain: venueId,
+              stream: true,
+            })
+            .then((result) => result.notes ?? [])
+        )
+      )
 
       // #region get ac recommendation count
       const getAcRecommendationsP =
@@ -1148,10 +1169,12 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
         perPaperGroupResultsP,
         ithenticateEdgesP,
         invitedGroupsP,
+        repliesP,
       ])
 
       const committeeMemberResults = results[0]
       const ithenticateEdges = results[5]
+      const repliesByForum = groupBy(results[7].flat(), 'forum')
       const notes = []
       let withdrawnNotesCount = 0
       let deskRejectedNotesCount = 0
@@ -1166,6 +1189,7 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
         }
         notes.push({
           ...note,
+          details: { replies: repliesByForum[note.id] ?? [] },
           ...(ithenticateInvitationId && {
             ithenticateWeight:
               ithenticateEdges.find((p) => p.head === note.id)?.weight ?? 'N/A',
@@ -1468,7 +1492,6 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
         if (latestDisplayReplies.length) {
           displayReplyInvitationsByPaperNumberMap.set(note.number, latestDisplayReplies)
         }
-        note.replyCount = replies.length
         if (useCache) delete note.details?.replies
         if (typeof note.content?.authors?.value === 'object' && !note.content?.authorids) {
           // eslint-disable-next-line no-param-reassign
@@ -1852,7 +1875,6 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
           confidenceAvg,
           confidenceMax,
           confidenceMin,
-          replyCount: note.replyCount,
         },
         metaReviewData: {
           numAreaChairsAssigned: assignedAreaChairs.length,

@@ -563,9 +563,11 @@ export const AcPcConsoleNoteReviewStatus = ({
           <strong>Average Confidence:</strong> {confidenceAvg} (Min: {confidenceMin}, Max:{' '}
           {confidenceMax})
         </span>
-        <span>
-          <strong>Number of Forum replies:</strong> {replyCount}
-        </span>
+        {replyCount !== undefined && (
+          <span>
+            <strong>Number of Forum replies:</strong> {replyCount}
+          </span>
+        )}
         {paperManualReviewerAssignmentUrl && (
           <div className="mt-3">
             <a
@@ -630,9 +632,11 @@ export const AcPcConsoleNoteReviewStatus = ({
         <strong>Average Confidence:</strong> {confidenceAvg} (Min: {confidenceMin}, Max:{' '}
         {confidenceMax})
       </span>
-      <span>
-        <strong>Number of Forum replies:</strong> {replyCount}
-      </span>
+      {replyCount !== undefined && (
+        <span>
+          <strong>Number of Forum replies:</strong> {replyCount}
+        </span>
+      )}
       {paperManualReviewerAssignmentUrl && (
         <div className="mt-3">
           <a

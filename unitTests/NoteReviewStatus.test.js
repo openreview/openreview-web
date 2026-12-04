@@ -162,4 +162,41 @@ describe('AcPcConsoleNoteReviewStatus', () => {
     expect(screen.getAllByRole('link', { name: 'Read First Round Review' }).length).toEqual(2)
     expect(document.querySelectorAll('.custom-stage-reply').length).toEqual(0)
   })
+
+  test('show the number of forum replies when the reply count is provided', () => {
+    renderWithWebFieldContext(
+      <AcPcConsoleNoteReviewStatus
+        rowData={buildRowData()}
+        venueId="AAAI.org/2025/Conference"
+        officialReviewName="First_Round_Review"
+        referrerUrl="referrerUrl"
+        shortPhrase="AAAI 2025"
+        submissionName="Submission"
+      />,
+      providerProps
+    )
+
+    expect(screen.getByText('Number of Forum replies:').parentElement.textContent).toEqual(
+      'Number of Forum replies: 5'
+    )
+  })
+
+  test('hide the number of forum replies when the reply count is not provided', () => {
+    const rowData = buildRowData()
+    delete rowData.reviewProgressData.replyCount
+    renderWithWebFieldContext(
+      <AcPcConsoleNoteReviewStatus
+        rowData={rowData}
+        venueId="AAAI.org/2025/Conference"
+        officialReviewName="First_Round_Review"
+        referrerUrl="referrerUrl"
+        shortPhrase="AAAI 2025"
+        submissionName="Submission"
+      />,
+      providerProps
+    )
+
+    expect(screen.getByText('Average Confidence:')).toBeInTheDocument()
+    expect(screen.queryByText('Number of Forum replies:')).not.toBeInTheDocument()
+  })
 })

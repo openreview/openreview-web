@@ -5,6 +5,7 @@ import {
   convertToString,
   convertToArray,
   evaluateOperator,
+  getReplyParentInvitationIds,
 } from '../lib/webfield-utils'
 
 jest.mock('nanoid', () => ({ nanoid: () => 'some id' }))
@@ -908,5 +909,89 @@ describe('convertToArray', () => {
     const valueToCast = undefined
     const expectedValue = undefined
     expect(convertToArray(valueToCast)).toBe(expectedValue)
+  })
+})
+
+describe('getReplyParentInvitationIds', () => {
+  const venueId = 'ICLR.cc/2026/Conference'
+
+  test('return the review, meta review and decision parent invitations by default', () => {
+    expect(
+      getReplyParentInvitationIds({ venueId, officialReviewName: 'Official_Review' })
+    ).toEqual([
+      `${venueId}/-/Official_Review`,
+      `${venueId}/-/Meta_Review`,
+      `${venueId}/-/Decision`,
+    ])
+  })
+
+  test('use the configured meta review and decision names', () => {
+    expect(
+      getReplyParentInvitationIds({
+        venueId,
+        officialReviewName: 'Review',
+        officialMetaReviewName: 'Senior_Meta_Review',
+        decisionName: 'Final_Decision',
+      })
+    ).toEqual([
+      `${venueId}/-/Review`,
+      `${venueId}/-/Senior_Meta_Review`,
+      `${venueId}/-/Final_Decision`,
+    ])
+  })
+
+  test('include every reply invitation the console config reads', () => {
+    expect(
+      getReplyParentInvitationIds({
+        venueId,
+        officialReviewName: 'Official_Review',
+        customStageInvitations: [
+          { name: 'Reviewer_Checklist', role: 'Reviewers' },
+          { name: 'Action_Editor_Checklist', role: 'Area_Chairs' },
+        ],
+        metaReviewAgreementConfig: { name: 'Meta_Review_Agreement' },
+        displayReplyInvitations: [
+          { id: `${venueId}/Submission{number}/-/Official_Comment`, fields: ['comment'] },
+        ],
+        submissionContentFields: [
+          {
+            field: 'flagged_for_desk_reject_verification',
+            reasonInvitations: ['Official_Review', 'Reviewer_Checklist'],
+            responseInvitations: ['Desk_Reject_Verification'],
+          },
+          { field: 'flagged_for_ethics_review' },
+        ],
+        additionalReplyInvitations: ['Emergency_Declaration', 'Delay_Notification'],
+      })
+    ).toEqual([
+      `${venueId}/-/Official_Review`,
+      `${venueId}/-/Meta_Review`,
+      `${venueId}/-/Decision`,
+      `${venueId}/-/Reviewer_Checklist`,
+      `${venueId}/-/Action_Editor_Checklist`,
+      `${venueId}/-/Meta_Review_Agreement`,
+      `${venueId}/-/Official_Comment`,
+      `${venueId}/-/Desk_Reject_Verification`,
+      `${venueId}/-/Emergency_Declaration`,
+      `${venueId}/-/Delay_Notification`,
+    ])
+  })
+
+  test('ignore config values set to null', () => {
+    expect(
+      getReplyParentInvitationIds({
+        venueId,
+        officialReviewName: 'Official_Review',
+        customStageInvitations: null,
+        metaReviewAgreementConfig: null,
+        displayReplyInvitations: null,
+        submissionContentFields: null,
+        additionalReplyInvitations: null,
+      })
+    ).toEqual([
+      `${venueId}/-/Official_Review`,
+      `${venueId}/-/Meta_Review`,
+      `${venueId}/-/Decision`,
+    ])
   })
 })

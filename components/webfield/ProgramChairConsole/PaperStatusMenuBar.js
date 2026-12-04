@@ -74,7 +74,6 @@ const PaperStatusMenuBar = ({
     confidenceAvg: ['reviewProgressData.confidenceAvg'],
     confidenceMax: ['reviewProgressData.confidenceMax'],
     confidenceMin: ['reviewProgressData.confidenceMin'],
-    replyCount: ['reviewProgressData.replyCount'],
     decision: ['decision'],
     venue: ['venue'],
     ...(ithenticateInvitationId && {
@@ -349,12 +348,6 @@ const PaperStatusMenuBar = ({
           },
         ]
       : []),
-    {
-      label: 'Number of Forum Replies',
-      value: 'Number of Forum Replies',
-      getValue: (p) => p.reviewProgressData?.replyCount,
-      initialDirection: 'desc',
-    },
     {
       label: `Number of ${prettyField(reviewerName)} Assigned`,
       value: 'Number of Reviewers Assigned',
