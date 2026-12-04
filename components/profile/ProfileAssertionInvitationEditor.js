@@ -265,7 +265,11 @@ const ProfileAssertionInvitationEditor = ({ invitation, profile, onAssertionPost
         fullname: (profile.names.find((p) => p.preferred) ?? profile.names[0])?.fullname,
       },
       dob: profile.dob,
-      history: profile.history?.find((p) => p.institution?.domain),
+      history: profile.history?.find(
+        (p) =>
+          p.institution?.domain &&
+          p.institution.domain.trim().toLowerCase() !== 'independent-researcher.org'
+      ),
     }
   )
   const [historyOptions, setHistoryOptions] = useState({})
