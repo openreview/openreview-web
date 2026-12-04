@@ -274,14 +274,16 @@ describe('ProgramChairPaperStatusConsole', () => {
     await userEvent.type(screen.getByPlaceholderText(/numbers separated by commas/), 'graph')
 
     await waitFor(() => expect(screen.getByText('Paper 3')).toBeInTheDocument())
-    expect(api.get).toHaveBeenCalledWith(
-      '/notes/search',
-      expect.objectContaining({
-        term: 'graph',
-        invitation: `${venueId}/-/Submission`,
-        source: 'forum',
-      })
-    )
+    expect(api.get.mock.calls.filter(([path]) => path === '/notes/search')).toEqual([
+      [
+        '/notes/search',
+        expect.objectContaining({
+          term: 'graph',
+          invitation: `${venueId}/-/Submission`,
+          source: 'forum',
+        }),
+      ],
+    ])
     expect(notesCalls().at(-1)[1]).toEqual(expect.objectContaining({ number: '3' }))
   })
 
@@ -317,6 +319,47 @@ describe('ProgramChairPaperStatusConsole', () => {
       screen.queryByText('No submissions matching search criteria.')
     ).not.toBeInTheDocument()
     expect(screen.queryByText('Paper 1')).not.toBeInTheDocument()
+  })
+
+  test('offer to message all authors unless every submission in the listing is selected', async () => {
+    const defaultGet = api.get
+    let totalCount = 5
+    api.get = jest.fn((path, params) => {
+      if (path === '/notes') {
+        return defaultGet(path, params).then((result) => ({ ...result, count: totalCount }))
+      }
+      return defaultGet(path, params)
+    })
+    const { unmount } = renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+    await waitFor(() => expect(screen.getByText('Paper 1')).toBeInTheDocument())
+
+    await userEvent.click(screen.getAllByRole('checkbox')[0])
+    await userEvent.click(screen.getByText('Message', { exact: true }))
+
+    expect(screen.getByText('All Authors of selected Submissions')).toBeInTheDocument()
+    expect(
+      screen.getByText('All Senior Area Chairs of selected Submissions')
+    ).toBeInTheDocument()
+    unmount()
+
+    totalCount = 2
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+    await waitFor(() => expect(screen.getByText('Paper 1')).toBeInTheDocument())
+
+    await userEvent.click(screen.getAllByRole('checkbox')[0])
+    await userEvent.click(screen.getByText('Message', { exact: true }))
+
+    expect(screen.getByText('All Reviewers of selected Submissions')).toBeInTheDocument()
+    expect(screen.queryByText('All Authors of selected Submissions')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('All Senior Area Chairs of selected Submissions')
+    ).not.toBeInTheDocument()
   })
 
   test('clear the previous page and offer a retry when a page fails to load', async () => {

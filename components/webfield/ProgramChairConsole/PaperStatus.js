@@ -238,33 +238,34 @@ const PaperRow = ({
   )
 }
 
-export const PaperStatusTable = ({
-  rows,
-  selectableNoteIds,
-  selectedNoteIds,
-  setSelectedNoteIds,
-  invitations,
-  noteContentField,
-}) => {
+const PaperStatus = ({ pcConsoleData, loadReviewMetaReviewData, noteContentField }) => {
+  const [paperStatusTabData, setPaperStatusTabData] = useState({})
+  const [selectedNoteIds, setSelectedNoteIds] = useState([])
   const {
     venueId,
     areaChairsId,
     assignmentUrls,
+    reviewRatingName,
+    areaChairName = 'Area_Chairs',
     officialReviewName,
+    officialMetaReviewName = 'Meta_Review',
     submissionName,
     displayReplyInvitations,
   } = useContext(WebFieldContext)
+  const [pageNumber, setPageNumber] = useState(1)
+  const [totalCount, setTotalCount] = useState(pcConsoleData.notes?.length ?? 0)
+  const pageSize = 25
 
   const getManualAssignmentUrl = (role) => {
     if (!assignmentUrls) return null
     const assignmentUrl = assignmentUrls[role]?.manualAssignmentUrl // same for auto and manual
     // auto - deployed and not expired
-    const isAssignmentConfigDeployed = invitations?.some(
+    const isAssignmentConfigDeployed = pcConsoleData.invitations?.some(
       (p) =>
         p.id === `${venueId}/${role}/-/Assignment` && (!p.expdate || p.expdate > Date.now())
     )
     // manual - there's no undeploy
-    const isMatchingSetup = invitations?.some(
+    const isMatchingSetup = pcConsoleData.invitations?.some(
       (p) => p.id === `${venueId}/${role}/-/Assignment`
     )
 
@@ -275,77 +276,6 @@ export const PaperStatusTable = ({
       return assignmentUrl
     return null
   }
-
-  useEffect(() => {
-    $('[data-toggle="tooltip"]').tooltip('enable')
-  }, [rows])
-
-  return (
-    <Table
-      className="console-table table-striped pc-console-paper-status"
-      headings={[
-        {
-          id: 'select-all',
-          content: (
-            <SelectAllCheckBox
-              selectedIds={selectedNoteIds}
-              setSelectedIds={setSelectedNoteIds}
-              allIds={selectableNoteIds}
-            />
-          ),
-          width: '35px',
-        },
-        { id: 'number', content: '#', width: '55px' },
-        {
-          id: 'summary',
-          content: `${submissionName} Summary`,
-          width: displayReplyInvitations?.length ? '20%' : '30%',
-        },
-        {
-          id: 'reviewProgress',
-          content: `${prettyField(officialReviewName)} Progress`,
-          width: displayReplyInvitations?.length ? '15%' : '30%',
-        },
-        ...(areaChairsId ? [{ id: 'status', content: 'Status' }] : []),
-        ...(displayReplyInvitations?.length
-          ? [
-              {
-                id: 'latestReplies',
-                content: 'Latest Replies',
-                width: '45%',
-              },
-            ]
-          : []),
-        {
-          id: noteContentField?.field ?? 'decision',
-          content: noteContentField ? prettyField(noteContentField.field) : 'Decision',
-          width: noteContentField ? '30%' : undefined,
-        },
-      ]}
-    >
-      {rows?.map((row) => (
-        <PaperRow
-          key={row.note.id}
-          rowData={row}
-          selectedNoteIds={selectedNoteIds}
-          setSelectedNoteIds={setSelectedNoteIds}
-          decision={row.decision}
-          venue={row.venue}
-          getManualAssignmentUrl={getManualAssignmentUrl}
-          noteContentField={noteContentField}
-        />
-      ))}
-    </Table>
-  )
-}
-
-const PaperStatus = ({ pcConsoleData, loadReviewMetaReviewData, noteContentField }) => {
-  const [paperStatusTabData, setPaperStatusTabData] = useState({})
-  const [selectedNoteIds, setSelectedNoteIds] = useState([])
-  const { reviewRatingName } = useContext(WebFieldContext)
-  const [pageNumber, setPageNumber] = useState(1)
-  const [totalCount, setTotalCount] = useState(pcConsoleData.notes?.length ?? 0)
-  const pageSize = 25
 
   useEffect(() => {
     if (!pcConsoleData.notes) return
@@ -387,6 +317,7 @@ const PaperStatus = ({ pcConsoleData, loadReviewMetaReviewData, noteContentField
         pageSize * (pageNumber - 1) + pageSize
       ),
     }))
+    $('[data-toggle="tooltip"]').tooltip('enable')
   }, [pageNumber, pcConsoleData.notes, paperStatusTabData.tableRows])
 
   useEffect(() => {
@@ -429,14 +360,61 @@ const PaperStatus = ({ pcConsoleData, loadReviewMetaReviewData, noteContentField
         reviewRatingName={reviewRatingName}
         noteContentField={noteContentField}
       />
-      <PaperStatusTable
-        rows={paperStatusTabData.tableRowsDisplayed}
-        selectableNoteIds={paperStatusTabData.tableRows?.map((row) => row.note.id)}
-        selectedNoteIds={selectedNoteIds}
-        setSelectedNoteIds={setSelectedNoteIds}
-        invitations={pcConsoleData.invitations}
-        noteContentField={noteContentField}
-      />
+      <Table
+        className="console-table table-striped pc-console-paper-status"
+        headings={[
+          {
+            id: 'select-all',
+            content: (
+              <SelectAllCheckBox
+                selectedIds={selectedNoteIds}
+                setSelectedIds={setSelectedNoteIds}
+                allIds={paperStatusTabData.tableRows?.map((row) => row.note.id)}
+              />
+            ),
+            width: '35px',
+          },
+          { id: 'number', content: '#', width: '55px' },
+          {
+            id: 'summary',
+            content: `${submissionName} Summary`,
+            width: displayReplyInvitations?.length ? '20%' : '30%',
+          },
+          {
+            id: 'reviewProgress',
+            content: `${prettyField(officialReviewName)} Progress`,
+            width: displayReplyInvitations?.length ? '15%' : '30%',
+          },
+          ...(areaChairsId ? [{ id: 'status', content: 'Status' }] : []),
+          ...(displayReplyInvitations?.length
+            ? [
+                {
+                  id: 'latestReplies',
+                  content: 'Latest Replies',
+                  width: '45%',
+                },
+              ]
+            : []),
+          {
+            id: noteContentField?.field ?? 'decision',
+            content: noteContentField ? prettyField(noteContentField.field) : 'Decision',
+            width: noteContentField ? '30%' : undefined,
+          },
+        ]}
+      >
+        {paperStatusTabData.tableRowsDisplayed?.map((row) => (
+          <PaperRow
+            key={row.note.id}
+            rowData={row}
+            selectedNoteIds={selectedNoteIds}
+            setSelectedNoteIds={setSelectedNoteIds}
+            decision={row.decision}
+            venue={row.venue}
+            getManualAssignmentUrl={getManualAssignmentUrl}
+            noteContentField={noteContentField}
+          />
+        ))}
+      </Table>
       <PaginationLinks
         currentPage={pageNumber}
         itemsPerPage={pageSize}

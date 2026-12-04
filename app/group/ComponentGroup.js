@@ -19,11 +19,8 @@ export default function ComponentGroup({ group, domainGroup, user, query, editBa
   const [WebComponent, setWebComponent] = useState(null)
   const [webComponentProps, setWebComponentProps] = useState({})
   const isFullWidth =
-    [
-      'ProgramChairConsole',
-      'ProgramChairPaperStatusConsole',
-      'SeniorAreaChairConsole',
-    ].includes(componentObj?.component) && webComponentProps.displayReplyInvitations?.length
+    ['ProgramChairConsole', 'SeniorAreaChairConsole'].includes(componentObj?.component) &&
+    webComponentProps.displayReplyInvitations?.length
   const dispatch = useDispatch()
   const containerRef = useRef(null)
 

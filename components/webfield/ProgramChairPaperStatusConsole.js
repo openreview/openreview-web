@@ -1,5 +1,5 @@
 import { useSearchParams } from 'next/navigation'
-import { useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import useUser from '../../hooks/useUser'
 import api from '../../lib/api-client'
 import {
@@ -7,14 +7,14 @@ import {
   buildProfilesMap,
   classifyPaperGroups,
   groupRepliesByPaper,
-} from '../../lib/pc-console-utils'
+} from '../../lib/pc-paper-status-console-utils'
 import { pluralizeString } from '../../lib/utils'
 import LoadingSpinner from '../LoadingSpinner'
 import PaginationLinks from '../PaginationLinks'
 import WebFieldContext from '../WebFieldContext'
 import BasicHeader from './BasicHeader'
-import { PaperStatusTable } from './ProgramChairConsole/PaperStatus'
-import PaperStatusMenuBar from './ProgramChairConsole/PaperStatusMenuBar'
+import PaperStatusMenuBar from './ProgramChairPaperStatusConsole/PaperStatusMenuBar'
+import PaperStatusTable from './ProgramChairPaperStatusConsole/PaperStatusTable'
 
 const searchNoteNumbers = async (term, submissionId) => {
   if (/^\d+(\s*,\s*\d+)*$/.test(term)) return term.split(',').map((p) => p.trim())
@@ -44,7 +44,6 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
     submissionVenueId,
     reviewerName = 'Reviewers',
     areaChairName = 'Area_Chairs',
-    reviewRatingName,
     assignmentUrls,
     domainContent = {},
     pageSize = 25,
@@ -52,7 +51,7 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
   const { setBannerContent } = appContext ?? {}
   const { user, isRefreshing } = useUser()
   const query = useSearchParams()
-  const [paperStatusTabData, setPaperStatusTabData] = useState({})
+  const [rows, setRows] = useState([])
   const [selectedNoteIds, setSelectedNoteIds] = useState([])
   const [assignmentInvitations, setAssignmentInvitations] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
@@ -106,17 +105,17 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
       allProfilesMap,
       webfieldConfig
     )
-    const rows = buildPaperStatusRows(
+    const rowsByNumber = buildPaperStatusRows(
       { notes, paperGroups, allProfilesMap, ...replyMaps },
       webfieldConfig
     )
-    return { rows: [...rows.values()], count }
+    return { rows: [...rowsByNumber.values()], count }
   }
 
-  const handleSearch = (term) => {
+  const handleSearch = useCallback((term) => {
     setSearchTerm(term)
     setPageNumber(1)
-  }
+  }, [])
 
   useEffect(() => {
     if (!query) return
@@ -147,12 +146,12 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
     setIsLoading(true)
     setLoadError(null)
     setSelectedNoteIds([])
-    setPaperStatusTabData({})
+    setRows([])
     loadPage()
-      .then(({ rows, count }) => {
+      .then((result) => {
         if (ignore) return
-        setPaperStatusTabData({ tableRowsAll: rows, tableRows: rows })
-        setTotalCount(count)
+        setRows(result.rows)
+        setTotalCount(result.count)
         setIsLoading(false)
       })
       .catch((error) => {
@@ -183,7 +182,7 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
         </div>
       )
     }
-    if (!paperStatusTabData.tableRows?.length) {
+    if (!rows.length) {
       return (
         <p className="empty-message">
           {searchTerm
@@ -194,8 +193,7 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
     }
     return (
       <PaperStatusTable
-        rows={paperStatusTabData.tableRows}
-        selectableNoteIds={paperStatusTabData.tableRows.map((row) => row.note.id)}
+        rows={rows}
         selectedNoteIds={selectedNoteIds}
         setSelectedNoteIds={setSelectedNoteIds}
         invitations={assignmentInvitations}
@@ -208,14 +206,11 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
       <BasicHeader title={header?.title} instructions={header?.instructions} />
       <div className="table-container">
         <PaperStatusMenuBar
-          tableRowsAll={paperStatusTabData.tableRowsAll ?? []}
-          tableRows={paperStatusTabData.tableRows ?? []}
+          rows={rows}
+          totalCount={totalCount}
           selectedNoteIds={selectedNoteIds}
-          setSelectedNoteIds={setSelectedNoteIds}
-          setPaperStatusTabData={setPaperStatusTabData}
-          reviewRatingName={reviewRatingName}
           onSearch={handleSearch}
-          searchPlaceHolder={`Enter ${submissionName.toLowerCase()} numbers separated by commas or search terms`}
+          exportFileName={`${submissionName} Status Page ${pageNumber}`}
         />
         {renderTable()}
         <PaginationLinks

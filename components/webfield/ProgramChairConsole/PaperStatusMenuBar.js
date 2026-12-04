@@ -16,8 +16,6 @@ const PaperStatusMenuBar = ({
   reviewRatingName,
   noteContentField,
   defaultSeniorAreaChairName,
-  onSearch,
-  searchPlaceHolder,
 }) => {
   const {
     metaReviewRecommendationName,
@@ -529,8 +527,6 @@ const PaperStatusMenuBar = ({
       exportFileName={`${submissionName} Status`}
       sortOptions={sortOptions}
       basicSearchFunction={basicSearchFunction}
-      onSearch={onSearch}
-      searchPlaceHolder={searchPlaceHolder}
       messageModal={(props) => <MessageReviewersModal {...props} />}
       querySearchInfoModal={(props) => <QuerySearchInfoModal {...props} />}
     />
