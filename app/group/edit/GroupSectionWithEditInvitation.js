@@ -1,12 +1,10 @@
-/* globals promptMessage,$: false */
-
-import dayjs from 'dayjs'
-import { useState } from 'react'
+import { CaretDownFilled } from '@ant-design/icons'
+import { Button, Dropdown, Flex } from 'antd'
 import { get } from 'lodash'
-import { prettyInvitationId } from '../../../lib/utils'
-import styles from '../../../styles/components/GroupSectionWithEditInvitations.module.scss'
+import { useState } from 'react'
 import Markdown from '../../../components/EditorComponents/Markdown'
 import InvitationEditor from '../../../components/group/InvitationEditor'
+import { prettyInvitationId } from '../../../lib/utils'
 
 export default function GroupSectionWithEditInvitation({
   group,
@@ -18,8 +16,8 @@ export default function GroupSectionWithEditInvitation({
 
   if (activeGroupInvitation)
     return (
-      <div className={styles.editContainer}>
-        <div className={styles.activeGroupDescription}>
+      <Flex vertical>
+        <div style={{ marginTop: '0.5rem' }}>
           <Markdown text={activeGroupInvitation?.description} />
         </div>
         <div>
@@ -47,57 +45,35 @@ export default function GroupSectionWithEditInvitation({
             />
           )}
         </div>
-      </div>
+      </Flex>
     )
 
   return (
-    <div className={styles.container}>
-      <div className={styles.sectionContent}>{children}</div>
-      <div className={styles.invitationButtons}>
+    <Flex justify="space-between" gap="middle" style={{ marginTop: '0.25rem' }}>
+      <div style={{ flexGrow: 1, minWidth: 0, maxWidth: '80%' }}>{children}</div>
+      <div style={{ marginTop: '0.5rem' }}>
         {editInvitations?.length > 0 && (
-          <div className="btn-group">
-            <button
-              type="button"
-              className="btn btn-xs dropdown-toggle"
-              data-toggle="dropdown"
-              aria-haspopup="true"
-              aria-expanded="false"
-            >
-              Edit &nbsp;
-              <span className="caret" />
-            </button>
-            <ul className="dropdown-menu">
-              {editInvitations?.map((invitation) => {
-                const expired = invitation.expdate < Date.now()
-                return (
-                  <li
-                    key={invitation.id}
-                    className={expired ? 'expired' : ''}
-                    data-toggle="tooltip"
-                    data-placement="top"
-                    title={
-                      expired
-                        ? `${prettyInvitationId(invitation.id)} expired ${dayjs(invitation.expdate).fromNow()}`
-                        : ''
-                    }
-                  >
-                    <a
-                      href="#"
-                      data-id={invitation.id}
-                      onClick={(e) => {
-                        e.preventDefault()
-                        setActivateGroupInvitation(invitation)
-                      }}
-                    >
-                      {prettyInvitationId(invitation.id)}
-                    </a>
-                  </li>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{
+              items: editInvitations.map((invitation) => ({
+                key: invitation.id,
+                label: prettyInvitationId(invitation.id),
+              })),
+              onClick: (e) => {
+                setActivateGroupInvitation(
+                  editInvitations.find((invitation) => invitation.id === e.key)
                 )
-              })}
-            </ul>
-          </div>
+              },
+            }}
+          >
+            <Button type="primary" icon={<CaretDownFilled />} iconPlacement="end">
+              Edit
+            </Button>
+          </Dropdown>
         )}
       </div>
-    </div>
+    </Flex>
   )
 }
