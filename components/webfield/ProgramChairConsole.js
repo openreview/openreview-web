@@ -20,7 +20,7 @@ import {
   getRoleHashFragment,
   formatDateTime,
 } from '../../lib/utils'
-import { getReplyParentInvitationIds } from '../../lib/webfield-utils'
+import { getReplyQueries } from '../../lib/webfield-utils'
 import ErrorDisplay from '../ErrorDisplay'
 import LoadingSpinner from '../LoadingSpinner'
 import SpinnerButton from '../SpinnerButton'
@@ -811,11 +811,11 @@ reasonFields: Object that contains content fields that may be in any of the note
 
 /**
  * @name ProgramChairConsoleConfig.additionalReplyInvitations
- * @description Replies are loaded by parent invitation (`${venueId}/-/${name}`) instead of loading every forum reply. The console always loads officialReviewName, officialMetaReviewName, decisionName, customStageInvitations, metaReviewAgreementConfig, displayReplyInvitations and the reason/response invitations of submissionContentFields. List here the names of any other reply invitations that paperStatusExportColumns or propertiesAllowed read from `row.note.details.replies`.
+ * @description Replies are loaded by parent invitation (`${venueId}/-/${name}`) instead of loading every forum reply. The console always loads officialReviewName, officialMetaReviewName, decisionName, customStageInvitations, metaReviewAgreementConfig, displayReplyInvitations and the reason/response invitations of submissionContentFields. Reviews, meta reviews and decisions only include the content fields the console shows (title, review, the rating, confidence and recommendation fields, additionalMetaReviewFields, venue, format, decision, the displayReplyInvitations fields and the submissionContentFields reasonFields). List here the names of any other reply invitations that paperStatusExportColumns or propertiesAllowed read from `row.note.details.replies`, and the official review, meta review or decision name to load their full content.
  * @type {string[]}
  * @default []
  * @example
- * { "additionalReplyInvitations": ["SAC_Recommendation", "Emergency_Declaration"] }
+ * { "additionalReplyInvitations": ["SAC_Recommendation", "Official_Review"] }
  */
 
 /**
@@ -1097,14 +1097,12 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
       // #endregion
 
       const repliesP = Promise.all(
-        getReplyParentInvitationIds(webfieldConfig).map((parentInvitationId) =>
-          api
-            .get('/notes', {
-              parentInvitations: parentInvitationId,
-              domain: venueId,
-              stream: true,
-            })
-            .then((result) => result.notes ?? [])
+        getReplyQueries(webfieldConfig).map(({ parentInvitationId, select }) =>
+          api.getAllWithCursor('/notes', {
+            parentInvitations: parentInvitationId,
+            select,
+            domain: venueId,
+          })
         )
       )
 
@@ -1174,7 +1172,10 @@ const ProgramChairConsole = ({ appContext, extraTabs = [] }) => {
 
       const committeeMemberResults = results[0]
       const ithenticateEdges = results[5]
-      const repliesByForum = groupBy(results[7].flat(), 'forum')
+      const repliesByForum = groupBy(
+        results[7].flat().map((reply) => ({ ...reply, content: reply.content ?? {} })),
+        'forum'
+      )
       const notes = []
       let withdrawnNotesCount = 0
       let deskRejectedNotesCount = 0

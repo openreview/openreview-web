@@ -5,7 +5,7 @@ import {
   convertToString,
   convertToArray,
   evaluateOperator,
-  getReplyParentInvitationIds,
+  getReplyQueries,
 } from '../lib/webfield-utils'
 
 jest.mock('nanoid', () => ({ nanoid: () => 'some id' }))
@@ -912,76 +912,145 @@ describe('convertToArray', () => {
   })
 })
 
-describe('getReplyParentInvitationIds', () => {
+describe('getReplyQueries', () => {
   const venueId = 'ICLR.cc/2026/Conference'
+  const replyFields =
+    'id,forum,replyto,invitations,signatures,readers,writers,cdate,tcdate,mdate,tmdate'
 
-  test('return the review, meta review and decision parent invitations by default', () => {
+  test('select the fields the console shows for reviews, meta reviews and decisions', () => {
     expect(
-      getReplyParentInvitationIds({ venueId, officialReviewName: 'Official_Review' })
+      getReplyQueries({
+        venueId,
+        officialReviewName: 'Official_Review',
+        reviewRatingName: 'rating',
+        reviewConfidenceName: 'confidence',
+      })
     ).toEqual([
-      `${venueId}/-/Official_Review`,
-      `${venueId}/-/Meta_Review`,
-      `${venueId}/-/Decision`,
+      {
+        parentInvitationId: `${venueId}/-/Official_Review`,
+        select: `${replyFields},content.title,content.review,content.confidence,content.rating`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Meta_Review`,
+        select: `${replyFields},content.title,content.recommendation,content.venue,content.format`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Decision`,
+        select: `${replyFields},content.title,content.decision`,
+      },
     ])
   })
 
-  test('use the configured meta review and decision names', () => {
+  test('use the configured names, rating fields and meta review fields', () => {
     expect(
-      getReplyParentInvitationIds({
+      getReplyQueries({
         venueId,
         officialReviewName: 'Review',
         officialMetaReviewName: 'Senior_Meta_Review',
         decisionName: 'Final_Decision',
+        reviewRatingName: [
+          'rating',
+          { final_rating: ['final_rating', 'rating_after_rebuttal'] },
+        ],
+        reviewConfidenceName: 'confidence',
+        metaReviewRecommendationName: 'final_recommendation',
+        additionalMetaReviewFields: ['award'],
       })
     ).toEqual([
-      `${venueId}/-/Review`,
-      `${venueId}/-/Senior_Meta_Review`,
-      `${venueId}/-/Final_Decision`,
+      {
+        parentInvitationId: `${venueId}/-/Review`,
+        select: `${replyFields},content.title,content.review,content.confidence,content.rating,content.final_rating,content.rating_after_rebuttal`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Senior_Meta_Review`,
+        select: `${replyFields},content.title,content.final_recommendation,content.venue,content.format,content.award`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Final_Decision`,
+        select: `${replyFields},content.title,content.decision`,
+      },
     ])
   })
 
-  test('include every reply invitation the console config reads', () => {
+  test('load every other reply invitation the console config reads with full content', () => {
     expect(
-      getReplyParentInvitationIds({
+      getReplyQueries({
         venueId,
         officialReviewName: 'Official_Review',
+        reviewRatingName: 'rating',
+        reviewConfidenceName: 'confidence',
         customStageInvitations: [
           { name: 'Reviewer_Checklist', role: 'Reviewers' },
           { name: 'Action_Editor_Checklist', role: 'Area_Chairs' },
         ],
         metaReviewAgreementConfig: { name: 'Meta_Review_Agreement' },
         displayReplyInvitations: [
+          { id: `${venueId}/Submission{number}/-/Official_Review`, fields: ['summary'] },
           { id: `${venueId}/Submission{number}/-/Official_Comment`, fields: ['comment'] },
         ],
         submissionContentFields: [
           {
             field: 'flagged_for_desk_reject_verification',
             reasonInvitations: ['Official_Review', 'Reviewer_Checklist'],
+            reasonFields: { appropriateness: ['No'] },
             responseInvitations: ['Desk_Reject_Verification'],
           },
           { field: 'flagged_for_ethics_review' },
         ],
-        additionalReplyInvitations: ['Emergency_Declaration', 'Delay_Notification'],
+        additionalReplyInvitations: ['Emergency_Declaration'],
       })
     ).toEqual([
-      `${venueId}/-/Official_Review`,
-      `${venueId}/-/Meta_Review`,
-      `${venueId}/-/Decision`,
-      `${venueId}/-/Reviewer_Checklist`,
-      `${venueId}/-/Action_Editor_Checklist`,
-      `${venueId}/-/Meta_Review_Agreement`,
-      `${venueId}/-/Official_Comment`,
-      `${venueId}/-/Desk_Reject_Verification`,
-      `${venueId}/-/Emergency_Declaration`,
-      `${venueId}/-/Delay_Notification`,
+      {
+        parentInvitationId: `${venueId}/-/Official_Review`,
+        select: `${replyFields},content.title,content.review,content.confidence,content.rating,content.summary,content.appropriateness`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Meta_Review`,
+        select: `${replyFields},content.title,content.recommendation,content.venue,content.format,content.appropriateness`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Decision`,
+        select: `${replyFields},content.title,content.decision,content.appropriateness`,
+      },
+      { parentInvitationId: `${venueId}/-/Reviewer_Checklist` },
+      { parentInvitationId: `${venueId}/-/Action_Editor_Checklist` },
+      { parentInvitationId: `${venueId}/-/Meta_Review_Agreement` },
+      { parentInvitationId: `${venueId}/-/Emergency_Declaration` },
+      { parentInvitationId: `${venueId}/-/Official_Comment` },
+      { parentInvitationId: `${venueId}/-/Desk_Reject_Verification` },
+    ])
+  })
+
+  test('load the full content of a review type listed in additionalReplyInvitations', () => {
+    expect(
+      getReplyQueries({
+        venueId,
+        officialReviewName: 'Official_Review',
+        reviewRatingName: 'rating',
+        reviewConfidenceName: 'confidence',
+        additionalReplyInvitations: ['Official_Review'],
+      })
+    ).toEqual([
+      {
+        parentInvitationId: `${venueId}/-/Meta_Review`,
+        select: `${replyFields},content.title,content.recommendation,content.venue,content.format`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Decision`,
+        select: `${replyFields},content.title,content.decision`,
+      },
+      { parentInvitationId: `${venueId}/-/Official_Review` },
     ])
   })
 
   test('ignore config values set to null', () => {
     expect(
-      getReplyParentInvitationIds({
+      getReplyQueries({
         venueId,
         officialReviewName: 'Official_Review',
+        reviewRatingName: null,
+        reviewConfidenceName: null,
+        additionalMetaReviewFields: null,
         customStageInvitations: null,
         metaReviewAgreementConfig: null,
         displayReplyInvitations: null,
@@ -989,9 +1058,18 @@ describe('getReplyParentInvitationIds', () => {
         additionalReplyInvitations: null,
       })
     ).toEqual([
-      `${venueId}/-/Official_Review`,
-      `${venueId}/-/Meta_Review`,
-      `${venueId}/-/Decision`,
+      {
+        parentInvitationId: `${venueId}/-/Official_Review`,
+        select: `${replyFields},content.title,content.review`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Meta_Review`,
+        select: `${replyFields},content.title,content.recommendation,content.venue,content.format`,
+      },
+      {
+        parentInvitationId: `${venueId}/-/Decision`,
+        select: `${replyFields},content.title,content.decision`,
+      },
     ])
   })
 })
