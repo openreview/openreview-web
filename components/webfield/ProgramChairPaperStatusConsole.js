@@ -18,7 +18,7 @@ import PaperStatusMenuBar from './ProgramChairConsole/PaperStatusMenuBar'
 
 const searchNoteNumbers = async (term, submissionId) => {
   if (/^\d+(\s*,\s*\d+)*$/.test(term)) return term.split(',').map((p) => p.trim())
-  const { notes = [] } = await api.get('/notes/search', {
+  const { notes = [], searchUnavailable } = await api.get('/notes/search', {
     term,
     type: 'terms',
     content: 'all',
@@ -26,6 +26,11 @@ const searchNoteNumbers = async (term, submissionId) => {
     invitation: submissionId,
     limit: 100,
   })
+  if (searchUnavailable) {
+    throw new Error(
+      'Search is temporarily unavailable. Please try again later or search by number.'
+    )
+  }
   return notes.map((note) => note.number)
 }
 
@@ -54,6 +59,8 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
   const [pageNumber, setPageNumber] = useState(1)
   const [totalCount, setTotalCount] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [reloadCount, setReloadCount] = useState(0)
 
   const loadPage = async () => {
     const noteNumbers = searchTerm ? await searchNoteNumbers(searchTerm, submissionId) : null
@@ -138,7 +145,9 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
     if (isRefreshing || !user) return undefined
     let ignore = false
     setIsLoading(true)
+    setLoadError(null)
     setSelectedNoteIds([])
+    setPaperStatusTabData({})
     loadPage()
       .then(({ rows, count }) => {
         if (ignore) return
@@ -148,16 +157,32 @@ const ProgramChairPaperStatusConsole = ({ appContext }) => {
       })
       .catch((error) => {
         if (ignore) return
-        promptError(error.message)
+        setLoadError(error.message)
         setIsLoading(false)
       })
     return () => {
       ignore = true
     }
-  }, [user, isRefreshing, pageNumber, searchTerm])
+  }, [user, isRefreshing, pageNumber, searchTerm, reloadCount])
 
   const renderTable = () => {
     if (isLoading) return <LoadingSpinner />
+    if (loadError) {
+      return (
+        <div className="empty-message">
+          <p>
+            Could not load {pluralizeString(submissionName).toLowerCase()}: {loadError}
+          </p>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setReloadCount((count) => count + 1)}
+          >
+            Try Again
+          </button>
+        </div>
+      )
+    }
     if (!paperStatusTabData.tableRows?.length) {
       return (
         <p className="empty-message">

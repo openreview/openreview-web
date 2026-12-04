@@ -129,6 +129,7 @@ beforeEach(() => {
       case '/notes/search':
         return Promise.resolve({
           notes: params.term === 'graph' ? [{ number: 3 }] : [],
+          searchUnavailable: params.term === 'outage',
         })
       default:
         return Promise.resolve({})
@@ -298,5 +299,54 @@ describe('ProgramChairPaperStatusConsole', () => {
       expect(screen.getByText('No submissions matching search criteria.')).toBeInTheDocument()
     )
     expect(notesCalls()).toHaveLength(notesCallCount)
+  })
+
+  test('show an error instead of an empty result when search is unavailable', async () => {
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+    await waitFor(() => expect(screen.getByText('Paper 1')).toBeInTheDocument())
+
+    await userEvent.type(screen.getByPlaceholderText(/numbers separated by commas/), 'outage')
+
+    await waitFor(() =>
+      expect(screen.getByText(/Search is temporarily unavailable/)).toBeInTheDocument()
+    )
+    expect(
+      screen.queryByText('No submissions matching search criteria.')
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Paper 1')).not.toBeInTheDocument()
+  })
+
+  test('clear the previous page and offer a retry when a page fails to load', async () => {
+    const defaultGet = api.get
+    let failPageTwo = true
+    api.get = jest.fn((path, params) => {
+      if (path === '/notes' && params.offset === 2 && failPageTwo) {
+        failPageTwo = false
+        return Promise.reject(new Error('Request failed'))
+      }
+      return defaultGet(path, params)
+    })
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+    await waitFor(() => expect(screen.getByText('Paper 1')).toBeInTheDocument())
+
+    await userEvent.click(screen.getByRole('button', { name: '2' }))
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Could not load submissions: Request failed')
+      ).toBeInTheDocument()
+    )
+    expect(screen.queryByText('Paper 1')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+    await waitFor(() => expect(screen.getByText('Paper 1')).toBeInTheDocument())
+    expect(notesCalls().at(-1)[1]).toEqual(expect.objectContaining({ offset: 2 }))
   })
 })
