@@ -26,6 +26,7 @@ const BaseMenuBar = ({
   exportFileName = 'Paper Status',
   sortOptions,
   basicSearchFunction,
+  onSearch,
   messageModal,
   querySearchInfoModal,
   searchPlaceHolder,
@@ -39,9 +40,10 @@ const BaseMenuBar = ({
   const [searchTerm, setSearchTerm] = useState('')
   const [queryIsInvalidStatus, setQueryIsInvalidStatus] = useState(false)
   const [isQuerySearch, setIsQuerySearch] = useState(false)
-  const [sortOption, setSortOption] = useState(sortOptions[0])
+  const [sortOption, setSortOption] = useState(onSearch ? null : sortOptions[0])
 
-  const shouldEnableQuerySearch = enableQuerySearch && filterOperators && propertiesAllowed
+  const shouldEnableQuerySearch =
+    !onSearch && enableQuerySearch && filterOperators && propertiesAllowed
 
   const fullExportFileName = `${shortPhrase}${
     tableRows?.length === tableRowsAll?.length
@@ -95,6 +97,10 @@ const BaseMenuBar = ({
   }
 
   useEffect(() => {
+    if (onSearch) {
+      onSearch(searchTerm.trim())
+      return
+    }
     if (!tableRows) return
     if (!searchTerm) {
       setData((tabData) => ({
@@ -194,16 +200,20 @@ const BaseMenuBar = ({
           onKeyDown={(e) => keyDownHandler(e)}
         />
       </div>
-      <span className="sort-label">Sort by:</span>
-      <Dropdown
-        className="dropdown-sm sort-dropdown"
-        value={sortOption}
-        options={sortOptions}
-        onChange={(e) => setSortOption(e)}
-      />
-      <button className="btn btn-icon sort-button" onClick={handleReverseSort}>
-        <Icon name="sort" />
-      </button>
+      {!onSearch && (
+        <>
+          <span className="sort-label">Sort by:</span>
+          <Dropdown
+            className="dropdown-sm sort-dropdown"
+            value={sortOption}
+            options={sortOptions}
+            onChange={(e) => setSortOption(e)}
+          />
+          <button className="btn btn-icon sort-button" onClick={handleReverseSort}>
+            <Icon name="sort" />
+          </button>
+        </>
+      )}
 
       {messageModal &&
         messageModal({
