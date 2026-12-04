@@ -66,7 +66,26 @@ const webfieldConfig = {
   shortPhrase: 'ICLR 2027',
   enableQuerySearch: true,
   domainContent: { rejected_venue_id: { value: `${venueId}/Rejected_Submission` } },
+  withdrawnVenueId: `${venueId}/Withdrawn_Submission`,
+  deskRejectedVenueId: `${venueId}/Desk_Rejected_Submission`,
+  bidName: 'Bid',
+  recommendationName: 'Recommendation',
   pageSize: 2,
+}
+
+const submissionCounts = {
+  [`${venueId}/Submission,${venueId},${venueId}/Rejected_Submission`]: 5,
+  [`${venueId}/Withdrawn_Submission`]: 2,
+  [`${venueId}/Desk_Rejected_Submission`]: 1,
+}
+
+const groupMembers = {
+  [`${venueId}/Reviewers`]: ['~Ana_Lopez1', '~Bo_Chen1'],
+  [`${venueId}/Reviewers/Invited`]: ['~Ana_Lopez1', '~Bo_Chen1', '~Eva_Fox1', '~Gus_Hart1'],
+  [`${venueId}/Area_Chairs`]: ['~Carla_Diaz1'],
+  [`${venueId}/Area_Chairs/Invited`]: ['~Carla_Diaz1', '~Ida_Jones1'],
+  [`${venueId}/Senior_Area_Chairs`]: ['~Dan_Evans1'],
+  [`${venueId}/Senior_Area_Chairs/Invited`]: ['~Dan_Evans1'],
 }
 
 const buildNote = (number) => ({
@@ -110,7 +129,8 @@ const buildProfile = (id, fullname) => ({
   },
 })
 
-const notesCalls = () => api.get.mock.calls.filter(([path]) => path === '/notes')
+const notesCalls = () =>
+  api.get.mock.calls.filter(([path, params]) => path === '/notes' && params.details)
 
 beforeEach(() => {
   useUserReturnValue = { user: { profile: { id: '~Program_Chair1' } }, accessToken: 'token' }
@@ -119,6 +139,12 @@ beforeEach(() => {
   api.get = jest.fn((path, params) => {
     switch (path) {
       case '/notes': {
+        if (params.select === 'id') {
+          return Promise.resolve({
+            notes: [],
+            count: submissionCounts[params['content.venueid']],
+          })
+        }
         const numbers = params.number ? params.number.split(',').map(Number) : [1, 2]
         return Promise.resolve({ notes: numbers.map(buildNote), count: 5 })
       }
@@ -135,6 +161,19 @@ beforeEach(() => {
         return Promise.resolve({})
     }
   })
+  api.getAll = jest.fn((path, params) => {
+    if (path === '/invitations' && params.prefix === `${venueId}/Reviewers/-/.*`) {
+      return Promise.resolve([
+        { id: `${venueId}/Reviewers/-/Bid` },
+        { id: `${venueId}/Reviewers/-/Recommendation`, minReplies: 1 },
+      ])
+    }
+    if (path === '/edges' && params.invitation === `${venueId}/Reviewers/-/Bid`) {
+      return Promise.resolve([{ id: { tail: '~Ana_Lopez1' }, count: 40 }])
+    }
+    return Promise.resolve([])
+  })
+  api.getGroupById = jest.fn((id) => Promise.resolve({ id, members: groupMembers[id] ?? [] }))
   api.getAllProfilesByIds = jest.fn(() =>
     Promise.resolve({
       profiles: [
@@ -360,6 +399,97 @@ describe('ProgramChairPaperStatusConsole', () => {
     expect(
       screen.queryByText('All Senior Area Chairs of selected Submissions')
     ).not.toBeInTheDocument()
+  })
+
+  test('show recruitment, submission counts and bidding progress without loading replies', async () => {
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+
+    await waitFor(() => expect(screen.getByText('2 / 4')).toBeInTheDocument())
+    expect(screen.getByText('Reviewer Recruitment:')).toBeInTheDocument()
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+    expect(screen.getByText('1 / 1')).toBeInTheDocument()
+
+    expect(screen.getByText('Active Submissions:').nextSibling).toHaveTextContent('5')
+    expect(screen.getByText('Withdrawn Submissions:').nextSibling).toHaveTextContent('2')
+    expect(screen.getByText('Desk Rejected Submissions:').nextSibling).toHaveTextContent('1')
+
+    expect(screen.getByText('Reviewer Bidding Progress:').parentElement).toHaveTextContent(
+      '50.00% (1 / 2)'
+    )
+    expect(screen.queryByText('Area Chair Bidding Progress:')).not.toBeInTheDocument()
+    expect(screen.queryByText('Recommendation Progress:')).not.toBeInTheDocument()
+
+    expect(api.get).toHaveBeenCalledWith('/notes', {
+      invitation: `${venueId}/-/Submission`,
+      'content.venueid': `${venueId}/Withdrawn_Submission`,
+      select: 'id',
+      limit: 1,
+      count: true,
+      domain: venueId,
+    })
+    expect(api.getAll).toHaveBeenCalledWith(
+      '/edges',
+      {
+        invitation: `${venueId}/Reviewers/-/Bid`,
+        groupBy: 'tail',
+        select: 'count',
+        domain: venueId,
+      },
+      { resultsKey: 'groupedEdges' }
+    )
+    const noteRequestsWithDetails = [...api.get.mock.calls, ...api.getAll.mock.calls].filter(
+      ([path, params]) => path === '/notes' && params.details
+    )
+    expect(noteRequestsWithDetails.length).toBeGreaterThan(0)
+    noteRequestsWithDetails.forEach(([, params]) => expect(params.limit).toEqual(2))
+  })
+
+  test('show the timeline when the venue has a request form', async () => {
+    api.getNoteById = jest.fn(() =>
+      Promise.resolve({ id: 'requestForm', content: {}, apiVersion: 2 })
+    )
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: { ...webfieldConfig, requestFormId: 'requestForm' } }
+    )
+
+    await waitFor(() => expect(screen.getByText('Timeline:')).toBeInTheDocument())
+    expect(screen.getByText('Reviewers Bidding')).toBeInTheDocument()
+    expect(api.getNoteById).toHaveBeenCalledWith(
+      'requestForm',
+      undefined,
+      { select: 'id,content' },
+      undefined
+    )
+  })
+
+  test('offer a retry when the overview fails to load', async () => {
+    let failCounts = true
+    const defaultGetGroupById = api.getGroupById
+    api.getGroupById = jest.fn((id) => {
+      if (failCounts) {
+        failCounts = false
+        return Promise.reject(new Error('Request failed'))
+      }
+      return defaultGetGroupById(id)
+    })
+    renderWithWebFieldContext(
+      <ProgramChairPaperStatusConsole appContext={{ setBannerContent: jest.fn() }} />,
+      { value: webfieldConfig }
+    )
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Could not load the overview: Request failed')
+      ).toBeInTheDocument()
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+    await waitFor(() => expect(screen.getByText('2 / 4')).toBeInTheDocument())
   })
 
   test('clear the previous page and offer a retry when a page fails to load', async () => {
