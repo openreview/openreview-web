@@ -18,12 +18,8 @@ const renderWithForm = async () => {
 }
 
 const clearStorage = () => {
-  try {
-    localStorage.clear()
-    sessionStorage.clear()
-  } catch {
-    /* empty */
-  }
+  localStorage.clear()
+  sessionStorage.clear()
 }
 
 const selectSubject = async (subject) => {
