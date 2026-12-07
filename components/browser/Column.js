@@ -1013,7 +1013,7 @@ export default function Column(props) {
 
   useEffect(() => {
     populateColumnItems()
-  }, [props.loading, entityMapChanged, shouldReloadEntities])
+  }, [props.loading, shouldReloadEntities])
 
   useEffect(() => {
     if (entityMapChanged) {
