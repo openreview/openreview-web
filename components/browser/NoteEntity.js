@@ -20,8 +20,13 @@ import NoteContent from './NoteContent'
 import ScoresList from './ScoresList'
 
 export default function NoteEntity(props) {
-  const { editInvitations, traverseInvitation, availableSignaturesInvitationMap, version } =
-    useContext(EdgeBrowserContext)
+  const {
+    editInvitations,
+    traverseInvitation,
+    availableSignaturesInvitationMap,
+    version,
+    refreshTraverseEdgesCount,
+  } = useContext(EdgeBrowserContext)
   const { user } = useUser()
 
   if (!props.note || !props.note.content) {
@@ -104,11 +109,12 @@ export default function NoteEntity(props) {
       const result = await api.post('/edges', body, { version })
       if (isTraverseInvitation) {
         props.removeEdgeFromEntity(id, result)
-      } else {
-        props.reloadColumnEntities()
       }
+      props.reloadColumnEntities(editInvitation.id, id)
     } catch (error) {
       promptError(error.message)
+      props.reloadColumnEntities()
+      refreshTraverseEdgesCount(props.columnType, id)
     }
   }
 
@@ -163,11 +169,12 @@ export default function NoteEntity(props) {
       const result = await api.post('/edges', body, { version })
       if (isTraverseInvitation) {
         props.addEdgeToEntity(id, result)
-      } else {
-        props.reloadColumnEntities()
       }
+      props.reloadColumnEntities(editInvitation.id, id)
     } catch (error) {
       promptError(error.message)
+      props.reloadColumnEntities()
+      refreshTraverseEdgesCount(props.columnType, id)
     }
   }
 

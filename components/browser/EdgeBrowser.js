@@ -57,6 +57,7 @@ export default class EdgeBrowser extends React.Component {
     this.updateMetadataMap = this.updateMetadataMap.bind(this)
     this.updateChildColumn = this.updateChildColumn.bind(this)
     this.reloadColumnEntities = this.reloadColumnEntities.bind(this)
+    this.refreshTraverseEdgesCount = this.refreshTraverseEdgesCount.bind(this)
 
     this.userId = props.userInfo.userId
 
@@ -264,7 +265,7 @@ export default class EdgeBrowser extends React.Component {
         parentContent,
         parentCustomLoad,
         parentExistingLoad,
-        shouldReloadEntities: false,
+        shouldReloadEntities: null,
       }
 
       this.setState(
@@ -292,6 +293,29 @@ export default class EdgeBrowser extends React.Component {
     this.setState({
       [entityMapName]: { ...entityMap, [id]: newEntity },
     })
+  }
+
+  refreshTraverseEdgesCount(headOrTail, id) {
+    api
+      .get(
+        '/edges',
+        {
+          invitation: this.traverseInvitation.id,
+          groupBy: headOrTail,
+          select: 'count',
+          ...this.traverseInvitation.query,
+          [headOrTail]: id,
+          ...(this.traverseInvitation.domain
+            ? { domain: this.traverseInvitation.domain }
+            : {}),
+        },
+        { version: this.version }
+      )
+      .then((response) => {
+        const count = response.groupedEdges?.[0]?.count ?? 0
+        this.updateGlobalEntityMap(headOrTail, id, 'traverseEdgesCount', count)
+      })
+      .catch((error) => promptError(error.message))
   }
 
   updateMetadataMap(headId, tailId, updateObj) {
@@ -334,15 +358,19 @@ export default class EdgeBrowser extends React.Component {
     })
   }
 
-  // set the shouldUpdate property of column at index
-  // and all other columns with same parent
-  // to trigger entites reload of those columns
-  reloadColumnEntities(index) {
+  // set the shouldReloadEntities property of column at index
+  // and all other columns with same parent for traverse invitation
+  // to trigger entites reload of those columns for the specified invitationId
+  reloadColumnEntities(index, invitationId, entityId) {
     this.setState((prevState) => {
       const parentIdOfColumn = prevState.columns[index].parentId
+      const isTraverseEdit = invitationId === this.traverseInvitation.id
       const resultColumns = prevState.columns.map((column) => {
-        if (column?.parentId === parentIdOfColumn) {
-          return { ...column, shouldReloadEntities: !column.shouldReloadEntities }
+        if (
+          column?.parentId === parentIdOfColumn ||
+          (isTraverseEdit && entityId && column?.parentId === entityId)
+        ) {
+          return { ...column, shouldReloadEntities: { invitationId } }
         }
         return column
       })
@@ -418,6 +446,7 @@ export default class EdgeBrowser extends React.Component {
       version: this.version,
       traverseGroup: this.state.traverseGroup,
       browseEdgesCache: this.browseEdgesCache,
+      refreshTraverseEdgesCount: this.refreshTraverseEdgesCount,
     }
 
     return (
