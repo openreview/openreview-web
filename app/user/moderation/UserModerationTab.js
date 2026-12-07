@@ -419,11 +419,9 @@ const UserModerationQueue = ({
       if (showSuccessMessage) {
         promptMessage(`${prettyId(profileId)} is now active`)
       }
-      return true
     } catch (error) {
       promptError(error.message)
       setIdsLoading((p) => p.filter((q) => q !== profileId))
-      return false
     }
   }
 

@@ -79,7 +79,7 @@ const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitat
     profile?.state === 'Rejected' || profile?.state === 'Needs Moderation'
 
   const loadParentalConsentInfo = async () => {
-    const getProfileP = api.get('/profiles', { id: profileId })
+    const getProfileP = api.get('/profiles', { id: profileId, withBlocked: true })
     const getProfileAssertionsP = api.get('/profiles/assertions', { 'profile.id': profileId })
     const getConsentDocumentsP = api.get('/profile-documents', {
       profileId,

@@ -4,8 +4,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../lib/api-client'
-import { deleteIdentityDocuments } from '../../lib/profile-moderation'
-import { formatDateTime, getDeviceFromUserAgent, inflect } from '../../lib/utils'
+import { formatDateTime, getDeviceFromUserAgent } from '../../lib/utils'
 import ErrorAlert from '../ErrorAlert'
 import ProfileTag from '../ProfileTag'
 import BasicProfileView from './BasicProfileView'
@@ -42,7 +41,6 @@ const ProfilePreviewModal = ({
   const router = useRouter()
 
   const needsModeration = profileToPreview?.state === 'Needs Moderation'
-  const isProfileActivatable = profileToPreview?.state === 'Rejected' || needsModeration
   const showLoginActivity =
     loginActivity &&
     loginActivity.notifyUnusualLogins !== false &&
@@ -96,33 +94,6 @@ const ProfilePreviewModal = ({
     } catch (apiError) {
       if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
-    }
-  }
-
-  const deleteAllIdentityDocuments = async () => {
-    const { deletedCount } = await deleteIdentityDocuments(profileToPreview.id)
-    promptMessage(
-      `${inflect(deletedCount, 'document has', 'documents have', true)} been deleted`
-    )
-    await loadIdentityDocuments()
-  }
-
-  const handleDeleteAll = async () => {
-    try {
-      await deleteAllIdentityDocuments()
-    } catch (apiError) {
-      promptError(apiError.message)
-    }
-  }
-
-  const handleActivateWithIdCheck = async () => {
-    const activated = await acceptUser(profileToPreview.id, false)
-    if (!activated) return
-    try {
-      await deleteAllIdentityDocuments()
-      showNextProfile(profileToPreview.id)
-    } catch (apiError) {
-      promptError(apiError.message)
     }
   }
 
@@ -336,14 +307,28 @@ const ProfilePreviewModal = ({
             )}
             {profileDocuments?.some((document) => document.type !== 'parentalConsent') && (
               <ProfileViewSection title="Identity Documents">
-                <IdentityDocumentsSection
-                  profileId={profileToPreview.id}
-                  profileDocuments={profileDocuments}
-                  isProfileActivatable={isProfileActivatable}
-                  loadIdentityDocuments={loadIdentityDocuments}
-                  onDeleteAll={handleDeleteAll}
-                  onActivateWithIdCheck={handleActivateWithIdCheck}
-                />
+                <Flex vertical gap="small" align="flex-start">
+                  <IdentityDocumentsSection
+                    profileDocuments={profileDocuments}
+                    loadIdentityDocuments={loadIdentityDocuments}
+                  />
+                  {profileDocuments.some(
+                    (document) => document.type !== 'parentalConsent' && !document.ddate
+                  ) && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => {
+                        setProfileToPreview(null)
+                        router.push(
+                          `/user/moderation?tab=documents&identity=${profileToPreview.id}`
+                        )
+                      }}
+                    >
+                      Review Identity Documents
+                    </Button>
+                  )}
+                </Flex>
               </ProfileViewSection>
             )}
           </>

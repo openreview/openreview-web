@@ -109,7 +109,7 @@ const IdentityDocumentReviewPanel = ({
 
   const loadProfile = async () => {
     try {
-      const { profiles } = await api.get('/profiles', { id: profileId })
+      const { profiles } = await api.get('/profiles', { id: profileId, withBlocked: true })
       if (!profiles?.length) throw new Error(`Profile ${profileId} not found`)
       setProfile(formatProfileData(profiles[0], { includePastStates: true }))
     } catch (apiError) {
@@ -159,7 +159,7 @@ const IdentityDocumentReviewPanel = ({
       await api.delete(`/profile-documents/${document.id}`)
       promptMessage(`${documentName} has been deleted`)
       await loadIdentityDocuments()
-      reloadProfileList()
+      reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
     }
@@ -169,7 +169,7 @@ const IdentityDocumentReviewPanel = ({
     try {
       await acceptProfile(profile.id)
       await loadProfile()
-      reloadProfileList()
+      reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
     }
@@ -179,7 +179,7 @@ const IdentityDocumentReviewPanel = ({
     try {
       await rejectProfile(profile.id, rejectionMessage, labels)
       await loadProfile()
-      reloadProfileList()
+      reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
     }
@@ -196,7 +196,7 @@ const IdentityDocumentReviewPanel = ({
     try {
       await deleteAllIdentityDocuments()
       await loadIdentityDocuments()
-      reloadProfileList()
+      reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
     }
@@ -207,7 +207,7 @@ const IdentityDocumentReviewPanel = ({
       await acceptProfile(profileId)
       await deleteAllIdentityDocuments()
       await Promise.all([loadProfile(), loadIdentityDocuments()])
-      reloadProfileList()
+      reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
     }
