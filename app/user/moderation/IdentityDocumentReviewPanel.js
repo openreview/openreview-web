@@ -151,10 +151,6 @@ const IdentityDocumentReviewPanel = ({
 
   const deleteDocument = async (document) => {
     const documentName = document.filename ?? document.id
-    const confirmDelete = window.confirm(
-      `${documentName} will be deleted. This action cannot be undone.`
-    )
-    if (!confirmDelete) return
     try {
       await api.delete(`/profile-documents/${document.id}`)
       promptMessage(`${documentName} has been deleted`)
