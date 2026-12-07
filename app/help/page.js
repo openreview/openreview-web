@@ -102,37 +102,35 @@ export default function Page() {
         </p>
       </div>
 
-      <div>
-        <Row gutter={[12, 12]}>
-          {docsSections.map((section) => (
-            <Col xs={24} md={12} key={section.path}>
-              <a
-                href={`${docsBaseUrl}${section.path}`}
-                target="_blank"
-                rel="noreferrer"
-                style={{ display: 'block', height: '100%' }}
-                onClick={handleDocsClick}
-                onAuxClick={(event) => {
-                  if (event.button === 1) handleDocsClick()
+      <Row gutter={[12, 12]}>
+        {docsSections.map((section) => (
+          <Col xs={24} md={12} key={section.path}>
+            <a
+              href={`${docsBaseUrl}${section.path}`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ display: 'block', height: '100%' }}
+              onClick={handleDocsClick}
+              onAuxClick={(event) => {
+                if (event.button === 1) handleDocsClick()
+              }}
+            >
+              <Card
+                size="small"
+                styles={{
+                  body: { padding: '12px 16px' },
                 }}
+                style={{ height: '100%', borderColor: '#d9d9d9' }}
               >
-                <Card
-                  size="small"
-                  styles={{
-                    body: { padding: '12px 16px' },
-                  }}
-                  style={{ height: '100%', borderColor: '#d9d9d9' }}
-                >
-                  <Text strong style={{ display: 'block', color: '#3e6775' }}>
-                    {section.title}
-                  </Text>
-                  <Text type="secondary">{section.description}</Text>
-                </Card>
-              </a>
-            </Col>
-          ))}
-        </Row>
-      </div>
+                <Text strong style={{ display: 'block', color: '#3e6775' }}>
+                  {section.title}
+                </Text>
+                <Text type="secondary">{section.description}</Text>
+              </Card>
+            </a>
+          </Col>
+        ))}
+      </Row>
 
       {showContactPrompt && (
         <Text>
