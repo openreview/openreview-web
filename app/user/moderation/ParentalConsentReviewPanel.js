@@ -1,4 +1,4 @@
-import { Col, Flex, Row, Typography } from 'antd'
+import { Col, Flex, Row, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import ErrorAlert from '../../../components/ErrorAlert'
 import Icon from '../../../components/Icon'
@@ -8,8 +8,13 @@ import ModerationActions from '../../../components/profile/ModerationActions'
 import ProfileAssertionInvitationEditor from '../../../components/profile/ProfileAssertionInvitationEditor'
 import ProfileAssertionsSection from '../../../components/profile/ProfileAssertionsSection'
 import ProfileViewSection from '../../../components/profile/ProfileViewSection'
+import ProfileTag from '../../../components/ProfileTag'
 import api from '../../../lib/api-client'
-import { acceptProfile, rejectProfile } from '../../../lib/profile-moderation'
+import {
+  acceptProfile,
+  deleteProfileTag,
+  rejectProfile,
+} from '../../../lib/profile-moderation'
 import { formatProfileData } from '../../../lib/profiles'
 import { formatDateTime } from '../../../lib/utils'
 import ActionButton from './ActionButton'
@@ -70,28 +75,50 @@ const ConsentDocuments = ({ profileDocuments, onDelete }) => {
 
 const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitation }) => {
   const [profile, setProfile] = useState(null)
-  const [profileAssertions, setProfileAssertions] = useState([])
-  const [profileDocuments, setProfileDocuments] = useState([])
+  const [profileAssertions, setProfileAssertions] = useState(null)
+  const [profileTags, setProfileTags] = useState(null)
+  const [profileDocuments, setProfileDocuments] = useState(null)
   const [postedAssertionCount, setPostedAssertionCount] = useState(0)
   const [error, setError] = useState(null)
 
   const isProfileActivatable =
     profile?.state === 'Rejected' || profile?.state === 'Needs Moderation'
 
-  const loadParentalConsentInfo = async () => {
-    const getProfileP = api.get('/profiles', { id: profileId, withBlocked: true })
-    const getProfileAssertionsP = api.get('/profiles/assertions', { 'profile.id': profileId })
-    const getConsentDocumentsP = api.get('/profile-documents', {
-      profileId,
-      type: 'parentalConsent',
-      trash: true,
-    })
+  const loadProfile = async () => {
     try {
-      const [{ profiles }, { assertions }, { profileDocuments: documents }] =
-        await Promise.all([getProfileP, getProfileAssertionsP, getConsentDocumentsP])
+      const { profiles } = await api.get('/profiles', { id: profileId, withBlocked: true })
       if (!profiles?.length) throw new Error(`Profile ${profileId} not found`)
       setProfile(formatProfileData(profiles[0], { includePastStates: true }))
+    } catch (apiError) {
+      setError(apiError)
+    }
+  }
+
+  const loadProfileAssertions = async () => {
+    try {
+      const { assertions } = await api.get('/profiles/assertions', { 'profile.id': profileId })
       setProfileAssertions(assertions ?? [])
+    } catch (apiError) {
+      setError(apiError)
+    }
+  }
+
+  const loadTags = async () => {
+    try {
+      const { tags } = await api.get('/tags', { profile: profileId })
+      setProfileTags(tags ?? [])
+    } catch (apiError) {
+      setError(apiError)
+    }
+  }
+
+  const loadConsentDocuments = async () => {
+    try {
+      const { profileDocuments: documents } = await api.get('/profile-documents', {
+        profileId,
+        type: 'parentalConsent',
+        trash: true,
+      })
       setProfileDocuments(documents ?? [])
     } catch (apiError) {
       setError(apiError)
@@ -99,8 +126,12 @@ const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitat
   }
 
   useEffect(() => {
-    loadParentalConsentInfo()
-  }, [])
+    setError(null)
+    loadProfile()
+    loadProfileAssertions()
+    loadTags()
+    loadConsentDocuments()
+  }, [profileId])
 
   const deleteDocument = async (document) => {
     const documentName = document.filename ?? document.id
@@ -111,7 +142,16 @@ const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitat
     try {
       await api.delete(`/profile-documents/${document.id}`)
       promptMessage(`${documentName} has been deleted`)
-      await loadParentalConsentInfo()
+      await loadConsentDocuments()
+    } catch (apiError) {
+      promptError(apiError.message)
+    }
+  }
+
+  const deleteTag = async (tag) => {
+    try {
+      await deleteProfileTag(tag)
+      await loadTags()
     } catch (apiError) {
       promptError(apiError.message)
     }
@@ -119,7 +159,7 @@ const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitat
 
   const handleAssertionPosted = async () => {
     setPostedAssertionCount((count) => count + 1)
-    await loadParentalConsentInfo()
+    await Promise.all([loadProfile(), loadProfileAssertions()])
   }
 
   const handleAccept = async () => {
@@ -140,41 +180,74 @@ const ParentalConsentReviewPanel = ({ profileId, invitation, profileStateInvitat
     }
   }
 
-  if (error) return <ErrorAlert error={error} />
-  if (!profile) return <LoadingSpinner />
-
   return (
     <Row gutter={[16, 16]} style={{ padding: '1rem 0' }}>
       <Col xs={24} lg={12}>
         <div style={{ position: 'sticky', top: '1rem' }}>
           <ProfileViewSection title="Parental Consent">
-            <ConsentDocuments profileDocuments={profileDocuments} onDelete={deleteDocument} />
+            {profileDocuments ? (
+              <ConsentDocuments
+                profileDocuments={profileDocuments}
+                onDelete={deleteDocument}
+              />
+            ) : (
+              <LoadingSpinner inline />
+            )}
           </ProfileViewSection>
         </div>
       </Col>
 
       <Col xs={24} lg={12}>
         <Flex vertical gap="large">
-          <BasicProfileView
-            profile={profile}
-            moderation={true}
-            showLinkText={true}
-            contentToShow={profileContentToShow}
-            profileAssertions={profileAssertions}
-          />
+          {error && <ErrorAlert error={error} />}
 
-          <ProfileViewSection title="Profile Assertions">
-            <ProfileAssertionsSection
-              profileAssertions={profileAssertions}
-              onAssertionUpdated={(updatedAssertion) =>
-                setProfileAssertions((assertions) =>
-                  assertions.map((p) => (p.id === updatedAssertion.id ? updatedAssertion : p))
-                )
-              }
+          {profile ? (
+            <BasicProfileView
+              profile={profile}
+              moderation={true}
+              showLinkText={true}
+              contentToShow={profileContentToShow}
+              profileAssertions={profileAssertions ?? []}
             />
+          ) : (
+            <LoadingSpinner inline />
+          )}
+
+          <ProfileViewSection title="Profile Tags">
+            {!profileTags && <LoadingSpinner inline />}
+            {profileTags?.length === 0 && <p className="empty-message">No profile tags</p>}
+            {profileTags?.length > 0 && (
+              <Space wrap={true}>
+                {profileTags.map((tag) => (
+                  <ProfileTag
+                    key={tag.id}
+                    tag={tag}
+                    onDelete={() => deleteTag(tag)}
+                    showProfileId={false}
+                  />
+                ))}
+              </Space>
+            )}
           </ProfileViewSection>
 
-          {invitation && (
+          <ProfileViewSection title="Profile Assertions">
+            {profileAssertions ? (
+              <ProfileAssertionsSection
+                profileAssertions={profileAssertions}
+                onAssertionUpdated={(updatedAssertion) =>
+                  setProfileAssertions((assertions) =>
+                    assertions.map((p) =>
+                      p.id === updatedAssertion.id ? updatedAssertion : p
+                    )
+                  )
+                }
+              />
+            ) : (
+              <LoadingSpinner inline />
+            )}
+          </ProfileViewSection>
+
+          {invitation && profile && (
             <ProfileViewSection title="Record Parental Consent">
               <ProfileAssertionInvitationEditor
                 key={postedAssertionCount}

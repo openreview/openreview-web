@@ -1,4 +1,4 @@
-import { Col, Collapse, Flex, Image, Row, Select, Typography } from 'antd'
+import { Col, Collapse, Flex, Image, Row, Select, Space, Typography } from 'antd'
 import { useEffect, useState } from 'react'
 import ErrorAlert from '../../../components/ErrorAlert'
 import Icon from '../../../components/Icon'
@@ -9,10 +9,12 @@ import ModerationActions from '../../../components/profile/ModerationActions'
 import ProfileAssertionInvitationEditor from '../../../components/profile/ProfileAssertionInvitationEditor'
 import ProfileAssertionsSection from '../../../components/profile/ProfileAssertionsSection'
 import ProfileViewSection from '../../../components/profile/ProfileViewSection'
+import ProfileTag from '../../../components/ProfileTag'
 import api from '../../../lib/api-client'
 import {
   acceptProfile,
   deleteIdentityDocuments,
+  deleteProfileTag,
   rejectProfile,
 } from '../../../lib/profile-moderation'
 import { formatProfileData } from '../../../lib/profiles'
@@ -96,7 +98,8 @@ const IdentityDocumentReviewPanel = ({
   reloadProfileList,
 }) => {
   const [profile, setProfile] = useState(null)
-  const [profileAssertions, setProfileAssertions] = useState([])
+  const [profileAssertions, setProfileAssertions] = useState(null)
+  const [profileTags, setProfileTags] = useState(null)
   const [profileDocuments, setProfileDocuments] = useState(null)
   const [selectedInvitationId, setSelectedInvitationId] = useState(null)
   const [error, setError] = useState(null)
@@ -126,6 +129,18 @@ const IdentityDocumentReviewPanel = ({
     }
   }
 
+  const loadTags = async () => {
+    try {
+      const result = await api.get('/tags', {
+        profile: profileId,
+      })
+
+      setProfileTags(result.tags ?? [])
+    } catch (apiError) {
+      setError(apiError)
+    }
+  }
+
   const loadIdentityDocuments = async () => {
     try {
       const { profileDocuments: documents } = await api.get('/profile-documents', {
@@ -142,6 +157,7 @@ const IdentityDocumentReviewPanel = ({
     setError(null)
     loadProfile()
     loadProfileAssertions()
+    loadTags()
     loadIdentityDocuments()
   }, [profileId])
 
@@ -158,6 +174,15 @@ const IdentityDocumentReviewPanel = ({
       reloadProfileList?.()
     } catch (apiError) {
       promptError(apiError.message)
+    }
+  }
+
+  const deleteTag = async (tag) => {
+    try {
+      await deleteProfileTag(tag)
+      await loadTags()
+    } catch (apiError) {
+      setError(apiError)
     }
   }
 
@@ -238,21 +263,44 @@ const IdentityDocumentReviewPanel = ({
               moderation={true}
               showLinkText={true}
               contentToShow={profileContentToShow}
-              profileAssertions={profileAssertions}
+              profileAssertions={profileAssertions ?? []}
             />
           ) : (
             <LoadingSpinner inline />
           )}
 
+          <ProfileViewSection title="Profile Tags">
+            {!profileTags && <LoadingSpinner inline />}
+            {profileTags?.length === 0 && <p className="empty-message">No profile tags</p>}
+            {profileTags?.length > 0 && (
+              <Space wrap={true}>
+                {profileTags.map((tag) => (
+                  <ProfileTag
+                    key={tag.id}
+                    tag={tag}
+                    onDelete={() => deleteTag(tag)}
+                    showProfileId={false}
+                  />
+                ))}
+              </Space>
+            )}
+          </ProfileViewSection>
+
           <ProfileViewSection title="Profile Assertions">
-            <ProfileAssertionsSection
-              profileAssertions={profileAssertions}
-              onAssertionUpdated={(updatedAssertion) =>
-                setProfileAssertions((assertions) =>
-                  assertions.map((p) => (p.id === updatedAssertion.id ? updatedAssertion : p))
-                )
-              }
-            />
+            {profileAssertions ? (
+              <ProfileAssertionsSection
+                profileAssertions={profileAssertions}
+                onAssertionUpdated={(updatedAssertion) =>
+                  setProfileAssertions((assertions) =>
+                    assertions.map((p) =>
+                      p.id === updatedAssertion.id ? updatedAssertion : p
+                    )
+                  )
+                }
+              />
+            ) : (
+              <LoadingSpinner inline />
+            )}
           </ProfileViewSection>
 
           {profile && profileAssertionInvitations.length > 0 && (

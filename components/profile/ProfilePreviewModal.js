@@ -4,6 +4,7 @@ import relativeTime from 'dayjs/plugin/relativeTime'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import api from '../../lib/api-client'
+import { deleteProfileTag } from '../../lib/profile-moderation'
 import { formatDateTime, getDeviceFromUserAgent } from '../../lib/utils'
 import ErrorAlert from '../ErrorAlert'
 import ProfileTag from '../ProfileTag'
@@ -124,15 +125,7 @@ const ProfilePreviewModal = ({
   const deleteTag = async (tag) => {
     setIsLoadingTags(true)
     try {
-      await api.post('/tags', {
-        id: tag.id,
-        ddate: Date.now(),
-        profile: tag.profile,
-        label: tag.label,
-        readers: tag.readers,
-        signature: tag.signature,
-        invitation: tag.invitation,
-      })
+      await deleteProfileTag(tag)
       await loadTags()
     } catch (apiError) {
       setError(apiError)
