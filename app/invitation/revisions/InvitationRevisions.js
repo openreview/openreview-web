@@ -1,18 +1,19 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { stringify } from 'query-string'
-import { prettyId } from '../../../lib/utils'
-import CommonLayout from '../../CommonLayout'
+import { useEffect, useState } from 'react'
 import EditBanner from '../../../components/EditBanner'
-import { invitationModeToggle } from '../../../lib/banner-links'
-import styles from '../Invitation.module.scss'
-import EditHistory from '../../../components/EditHistory'
-import useUser from '../../../hooks/useUser'
-import api from '../../../lib/api-client'
+import EditHistoryWithAfter from '../../../components/EditHistoryWithAfter'
 import ErrorDisplay from '../../../components/ErrorDisplay'
 import LoadingSpinner from '../../../components/LoadingSpinner'
+import useUser from '../../../hooks/useUser'
+import api from '../../../lib/api-client'
+import { invitationModeToggle } from '../../../lib/banner-links'
+import { prettyId } from '../../../lib/utils'
+import CommonLayout from '../../CommonLayout'
+
+import styles from '../Invitation.module.scss'
 
 export default function InvitationRevisions({ id, query }) {
   const [invitation, setInvitation] = useState(null)
@@ -75,7 +76,7 @@ export default function InvitationRevisions({ id, query }) {
         <div id="header">
           <h1>{prettyId(invitation.id)} Invitation Edit History</h1>
         </div>
-        <EditHistory invitation={invitation} setError={setError} editId={query.editId} />
+        <EditHistoryWithAfter key={query.sort} invitation={invitation} setError={setError} />
       </div>
     </CommonLayout>
   )

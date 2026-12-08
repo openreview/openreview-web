@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import ErrorAlert from '../../components/ErrorAlert'
+import LoadingSpinner from '../../components/LoadingSpinner'
 import MessagesTable from '../../components/MessagesTable'
 import PaginationLinks from '../../components/PaginationLinks'
 import api from '../../lib/api-client'
-import ErrorAlert from '../../components/ErrorAlert'
-import LoadingSpinner from '../../components/LoadingSpinner'
 
 const pageSize = 25
 
@@ -18,6 +18,9 @@ export default function Messages({ query, statusOptionValues }) {
   const messages = allMessages?.length
     ? allMessages.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : []
+  const lastMessageId = allMessages?.[allMessages.length - 1]?.id
+  const shouldLoadMore =
+    allMessages?.length >= 1000 && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
 
   const loadMessages = async (after) => {
     let validStatus
@@ -35,7 +38,9 @@ export default function Messages({ query, statusOptionValues }) {
       })
       if (after) {
         setAllMessages((existingMessages) =>
-          (existingMessages ?? []).concat(apiRes.messages || [])
+          existingMessages?.[existingMessages.length - 1]?.id === after
+            ? existingMessages.concat(apiRes.messages || [])
+            : existingMessages
         )
       } else {
         setAllMessages(apiRes.messages || [])
@@ -48,12 +53,8 @@ export default function Messages({ query, statusOptionValues }) {
   }
 
   useEffect(() => {
-    if (!allMessages?.length || allMessages.length < 1000) return
-    const availablePages = Math.ceil(allMessages.length / pageSize)
-    if (currentPage >= availablePages - 5) {
-      loadMessages(allMessages[allMessages.length - 1].id)
-    }
-  }, [currentPage])
+    if (shouldLoadMore) loadMessages(lastMessageId)
+  }, [shouldLoadMore, lastMessageId])
 
   useEffect(() => {
     if (!query) return
