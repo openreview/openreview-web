@@ -226,7 +226,8 @@ const IdentityDocumentQueue = ({ profileAssertionInvitations, profileStateInvita
 
 const DocumentsTab = () => {
   const searchParams = useSearchParams()
-  const selectedProfileId = searchParams.get('consent')
+  const consentProfileId = searchParams.get('consent')
+  const identityProfileId = searchParams.get('identity')
 
   const [profileAssertionInvitations, setProfileAssertionInvitations] = useState([])
 
@@ -255,14 +256,28 @@ const DocumentsTab = () => {
     loadProfileAssertionInvitations()
   }, [])
 
-  if (selectedProfileId) {
+  if (consentProfileId) {
     return (
       <Flex vertical gap="large">
-        <h4>Parental Consent Review: {selectedProfileId}</h4>
+        <h4>Parental Consent Review: {consentProfileId}</h4>
         <ParentalConsentReviewPanel
-          key={selectedProfileId}
-          profileId={selectedProfileId}
+          key={consentProfileId}
+          profileId={consentProfileId}
           invitation={parentalConsentInvitation}
+          profileStateInvitation={profileStateInvitation}
+        />
+      </Flex>
+    )
+  }
+
+  if (identityProfileId) {
+    return (
+      <Flex vertical gap="large">
+        <h4>Identity Document Review: {identityProfileId}</h4>
+        <IdentityDocumentReviewPanel
+          key={identityProfileId}
+          profileId={identityProfileId}
+          profileAssertionInvitations={identityInvitations}
           profileStateInvitation={profileStateInvitation}
         />
       </Flex>
