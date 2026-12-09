@@ -1015,10 +1015,10 @@ export default function Forum({
 
       {repliesLoaded && (
         <div className="filters-container mt-4">
-          {replyForumViews && (
+          {forumViews && (
             <FilterTabs
               forumId={id}
-              forumViews={replyForumViews}
+              forumViews={forumViews}
               replyInvitations={parentNote.replyInvitations}
               newMessageCounts={newMessageCounts}
             />
@@ -1055,9 +1055,16 @@ export default function Forum({
                 attachedToBottom.current = true
               }}
               filterOptions={filterOptions}
+              replyNotes={Object.values(replyNoteMap)}
               numReplies={replyNoteCount.current}
               numRepliesHidden={numRepliesHidden}
             />
+          )}
+
+          {tabMessage && (
+            <div id="tab-message" className="alert alert-warning">
+              <MarkdownContent content={tabMessage} />
+            </div>
           )}
         </div>
       )}
