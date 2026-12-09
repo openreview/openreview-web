@@ -161,7 +161,7 @@ export function DownloadLink({ noteId, fieldName, fieldValue, isReference, isV2 
       href={href}
       className="attachment-download-link"
       title={`Download ${prettyField(fieldName)}`}
-      target="_blank"
+      download
     >
       <Icon name="download-alt" /> {fileExtension}
     </a>
