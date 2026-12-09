@@ -38,6 +38,15 @@ const AssertionPopover = ({
 }) => (
   <Popover
     title={assertionStatuses[status].title}
+    styles={{
+      content: {
+        maxWidth: 480,
+        maxHeight: '50vh',
+        overflowY: 'auto',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'anywhere',
+      },
+    }}
     content={
       <div
         style={{
