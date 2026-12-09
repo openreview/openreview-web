@@ -1,15 +1,19 @@
-import { Button, Flex, Input, Modal, Select, Space, Tooltip } from 'antd'
+import { Button, Flex, Modal, Select, Space, Tooltip } from 'antd'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
-import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import api from '../../lib/api-client'
-import { formatDateTime, getDeviceFromUserAgent, getRejectionReasons } from '../../lib/utils'
+import { deleteProfileTag } from '../../lib/profile-moderation'
+import { formatDateTime, getDeviceFromUserAgent } from '../../lib/utils'
 import ErrorAlert from '../ErrorAlert'
 import ProfileTag from '../ProfileTag'
 import BasicProfileView from './BasicProfileView'
 import { IdentityDocumentsSection, ParentalConsentSection } from './IdentityDocumentsSection'
 import MessagesSection from './MessagesSection'
+import ModerationActions from './ModerationActions'
 import PastStatesSection from './PastStatesSection'
+import ProfileAssertionsSection from './ProfileAssertionsSection'
 import ProfilePublications from './ProfilePublications'
 import ProfileViewSection from './ProfileViewSection'
 
@@ -24,38 +28,24 @@ const ProfilePreviewModal = ({
   showPreviousProfile,
   acceptUser,
   rejectUser,
+  profileStateInvitation,
 }) => {
   const [publications, setPublications] = useState(null)
   const [tags, setTags] = useState([])
   const [profileDocuments, setProfileDocuments] = useState(null)
+  const [profileAssertions, setProfileAssertions] = useState(null)
   const [loginActivity, setLoginActivity] = useState(null)
-  const [rejectionMessage, setRejectionMessage] = useState('')
-  const [isRejecting, setIsRejecting] = useState(false)
-  const [rejectionReasons, setRejectReasons] = useState([])
   const [error, setError] = useState(null)
   const [isLoadingTags, setIsLoadingTags] = useState(false)
   const [openTagOptions, setOpenTagOptions] = useState(false)
+  const latestProfileIdRef = useRef(null)
+  const router = useRouter()
 
   const needsModeration = profileToPreview?.state === 'Needs Moderation'
-  const isProfileActivatable = profileToPreview?.state === 'Rejected' || needsModeration
   const showLoginActivity =
     loginActivity &&
     loginActivity.notifyUnusualLogins !== false &&
     loginActivity.knownLocations?.length > 0
-
-  const tagAndActivateProfile = async () => {
-    await api.post('/tags', {
-      profile: profileToPreview.id,
-      label: 'user sent document',
-      signature: `${process.env.SUPER_USER}/Support`,
-      invitation: `${process.env.SUPER_USER}/Support/-/Profile_Moderation_Label`,
-    })
-    await api.post('/profile/moderate', { id: profileToPreview.id, decision: 'accept' })
-  }
-
-  const updateMessageForPastRejectProfile = (messageToAdd) => {
-    setRejectionMessage((p) => `${messageToAdd}\n\n${p}`)
-  }
 
   const loadPublications = async () => {
     let apiRes
@@ -73,6 +63,7 @@ const ProfilePreviewModal = ({
     } catch (apiError) {
       promptError(apiError)
     }
+    if (profileToPreview.id !== latestProfileIdRef.current) return
     if (apiRes.notes) {
       const sortedNotes = sortFn ? sortFn(apiRes.notes) : apiRes.notes
       setPublications(sortedNotes)
@@ -85,8 +76,10 @@ const ProfilePreviewModal = ({
       const result = await api.get('/tags', {
         profile: profileToPreview.id,
       })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setTags(result.tags)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -97,8 +90,23 @@ const ProfilePreviewModal = ({
         profileId: profileToPreview.id,
         trash: true,
       })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setProfileDocuments(profileDocuments)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
+      setError(apiError)
+    }
+  }
+
+  const loadProfileAssertions = async () => {
+    try {
+      const { assertions } = await api.get('/profiles/assertions', {
+        'profile.id': profileToPreview.id,
+      })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
+      setProfileAssertions(assertions ?? [])
+    } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -106,8 +114,10 @@ const ProfilePreviewModal = ({
   const loadLoginActivity = async () => {
     try {
       const result = await api.get('/profiles/activity', { id: profileToPreview.id })
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setLoginActivity(result)
     } catch (apiError) {
+      if (profileToPreview.id !== latestProfileIdRef.current) return
       setError(apiError)
     }
   }
@@ -115,15 +125,7 @@ const ProfilePreviewModal = ({
   const deleteTag = async (tag) => {
     setIsLoadingTags(true)
     try {
-      await api.post('/tags', {
-        id: tag.id,
-        ddate: Date.now(),
-        profile: tag.profile,
-        label: tag.label,
-        readers: tag.readers,
-        signature: tag.signature,
-        invitation: tag.invitation,
-      })
+      await deleteProfileTag(tag)
       await loadTags()
     } catch (apiError) {
       setError(apiError)
@@ -165,15 +167,14 @@ const ProfilePreviewModal = ({
   }, [profileToPreview, needsModeration])
 
   useEffect(() => {
-    setRejectionMessage('')
-    setIsRejecting(false)
+    latestProfileIdRef.current = profileToPreview?.id
+    setPublications(null)
     setTags([])
+    setProfileDocuments(null)
+    setProfileAssertions(null)
     setLoginActivity(null)
     setError(null)
-    const currentInstitutionName = profileToPreview?.history?.find(
-      (p) => !p.end || p.end >= new Date().getFullYear()
-    )?.institution?.name
-    setRejectReasons(getRejectionReasons(currentInstitutionName))
+    if (profileToPreview) loadProfileAssertions()
     if (profileToPreview && contentToShow?.includes('publications')) loadPublications()
     if (profileToPreview && contentToShow?.includes('tags')) loadTags()
     if (profileToPreview && contentToShow?.includes('identityDocuments'))
@@ -209,6 +210,7 @@ const ProfilePreviewModal = ({
           showLinkText={true}
           moderation={true}
           contentToShow={contentToShow}
+          profileAssertions={profileAssertions ?? []}
         />
         {contentToShow?.includes('loginActivity') && showLoginActivity && (
           <ProfileViewSection title="Login Activity">
@@ -251,9 +253,22 @@ const ProfilePreviewModal = ({
             <MessagesSection email={profileToPreview.preferredEmail} rejectMessagesOnly />
           </ProfileViewSection>
         )}
-        {contentToShow?.includes('pastStates') && profileToPreview.pastStates && (
+        {contentToShow?.includes('profileAssertions') && profileAssertions?.length > 0 && (
+          <ProfileViewSection title="Profile Assertions">
+            <ProfileAssertionsSection
+              profileAssertions={profileAssertions}
+              onAssertionUpdated={(updatedAssertion) =>
+                setProfileAssertions((assertions) =>
+                  assertions.map((p) => (p.id === updatedAssertion.id ? updatedAssertion : p))
+                )
+              }
+            />
+          </ProfileViewSection>
+        )}
+        {contentToShow?.includes('profileAssertions') && profileToPreview.pastStates && (
           <ProfileViewSection title="Past States">
             <PastStatesSection
+              key={profileToPreview.id}
               email={profileToPreview.preferredEmail}
               pastStates={profileToPreview.pastStates}
             />
@@ -263,22 +278,50 @@ const ProfilePreviewModal = ({
           <>
             {profileDocuments?.some((document) => document.type === 'parentalConsent') && (
               <ProfileViewSection title="Parental Consent">
-                <ParentalConsentSection
-                  profileDocuments={profileDocuments}
-                  loadIdentityDocuments={loadIdentityDocuments}
-                />
+                <Flex vertical gap="small" align="flex-start">
+                  <ParentalConsentSection
+                    profileDocuments={profileDocuments}
+                    loadIdentityDocuments={loadIdentityDocuments}
+                  />
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => {
+                      setProfileToPreview(null)
+                      router.push(
+                        `/user/moderation?tab=documents&consent=${profileToPreview.id}`
+                      )
+                    }}
+                  >
+                    Review Parental Consent
+                  </Button>
+                </Flex>
               </ProfileViewSection>
             )}
             {profileDocuments?.some((document) => document.type !== 'parentalConsent') && (
               <ProfileViewSection title="Identity Documents">
-                <IdentityDocumentsSection
-                  profileId={profileToPreview.id}
-                  profileDocuments={profileDocuments}
-                  isProfileActivatable={isProfileActivatable}
-                  loadIdentityDocuments={loadIdentityDocuments}
-                  tagAndActivateProfile={tagAndActivateProfile}
-                  loadTags={loadTags}
-                />
+                <Flex vertical gap="small" align="flex-start">
+                  <IdentityDocumentsSection
+                    profileDocuments={profileDocuments}
+                    loadIdentityDocuments={loadIdentityDocuments}
+                  />
+                  {profileDocuments.some(
+                    (document) => document.type !== 'parentalConsent' && !document.ddate
+                  ) && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      onClick={() => {
+                        setProfileToPreview(null)
+                        router.push(
+                          `/user/moderation?tab=documents&identity=${profileToPreview.id}`
+                        )
+                      }}
+                    >
+                      Review Identity Documents
+                    </Button>
+                  )}
+                </Flex>
               </ProfileViewSection>
             )}
           </>
@@ -325,94 +368,20 @@ const ProfilePreviewModal = ({
             </Flex>
           )}
           {needsModeration && (
-            <Flex justify="space-between" wrap>
-              <Button type="primary" onClick={() => showNextProfile(profileToPreview.id)}>
-                Skip
-              </Button>
-
-              <Flex wrap gap="small">
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    showNextProfile(profileToPreview.id)
-                    acceptUser(profileToPreview.id, false)
-                  }}
-                >
-                  Accept
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={() => {
-                    setIsRejecting(true)
-                  }}
-                >
-                  Show Reject Options
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={async () => {
-                    await rejectUser(rejectionReasons[0]?.rejectionText, profileToPreview.id)
-                    showNextProfile(profileToPreview.id)
-                  }}
-                >
-                  Reject
-                </Button>
-              </Flex>
-            </Flex>
-          )}
-          {isRejecting && (
-            <Flex vertical gap="small" align="flex-start">
-              <Select
-                allowClear
-                mode="multiple"
-                style={{ width: '100%' }}
-                placeholder="Choose rejection reason(s)..."
-                options={rejectionReasons}
-                getPopupContainer={(triggerNode) => triggerNode.parentElement}
-                onChange={(value) => {
-                  const rejectOptions = rejectionReasons.filter((r) => value.includes(r.value))
-                  setRejectionMessage(rejectOptions.map((p) => p.rejectionText).join('\n\n'))
-                }}
-              />
-              <Space wrap>
-                <Button
-                  type="primary"
-                  onClick={() =>
-                    updateMessageForPastRejectProfile(
-                      "Submitting invalid info is a violation of OpenReview's Terms and Conditions (https://openreview.net/legal/terms) which may result in terminating your access to the system."
-                    )
-                  }
-                >
-                  Add Invalid Info Warning
-                </Button>
-                <Button
-                  type="primary"
-                  onClick={() =>
-                    updateMessageForPastRejectProfile(
-                      'If invalid info is submitted again, your email will be blocked.'
-                    )
-                  }
-                >
-                  Add Last Notice Warning
-                </Button>
-              </Space>
-              <Input.TextArea
-                autoSize={{ minRows: 5 }}
-                value={rejectionMessage}
-                onChange={(e) => {
-                  setRejectionMessage(e.target.value)
-                }}
-              />
-              <Button
-                type="primary"
-                onClick={async () => {
-                  await rejectUser(rejectionMessage, profileToPreview.id)
-                  showNextProfile(profileToPreview.id)
-                }}
-              >
-                Reject
-              </Button>
-            </Flex>
+            <ModerationActions
+              key={profileToPreview.id}
+              profile={profileToPreview}
+              profileStateInvitation={profileStateInvitation}
+              onSkip={() => showNextProfile(profileToPreview.id)}
+              onAccept={() => {
+                showNextProfile(profileToPreview.id)
+                acceptUser(profileToPreview.id, false)
+              }}
+              onReject={async (message, labels) => {
+                await rejectUser(message, profileToPreview.id, labels)
+                showNextProfile(profileToPreview.id)
+              }}
+            />
           )}
         </Flex>
       </Flex>
