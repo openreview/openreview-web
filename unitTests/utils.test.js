@@ -18,6 +18,7 @@ import {
   getTitleObjects,
   getTokenObjects,
   getPaymentStatus,
+  getCurrentInstitutionName,
 } from '../lib/utils'
 import '@testing-library/jest-dom'
 
