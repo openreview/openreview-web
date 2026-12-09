@@ -1318,6 +1318,48 @@ describe('utils', () => {
     expect(getTokenObjects(notes, 'key').map((t) => t.label)).toEqual(['<b>keyword</b>'])
   })
 
+  describe('getCurrentInstitutionName', () => {
+    const currentYear = new Date().getFullYear()
+    const mit = { start: 2024, end: null, institution: { name: 'MIT', domain: 'mit.edu' } }
+    const stanford = {
+      start: 2019,
+      end: null,
+      institution: { name: 'Stanford', domain: 'stanford.edu' },
+    }
+    const independent = {
+      position: 'Independent Researcher',
+      start: 2025,
+      end: null,
+      institution: { name: 'Independent', domain: 'independent-researcher.org' },
+    }
+
+    test('skip an independent researcher position listed first', () => {
+      expect(getCurrentInstitutionName([independent, mit])).toEqual('MIT')
+    })
+
+    test('return the current position with the latest start year, whatever the order', () => {
+      expect(getCurrentInstitutionName([stanford, mit])).toEqual('MIT')
+      expect(getCurrentInstitutionName([mit, stanford])).toEqual('MIT')
+    })
+
+    test('skip positions that have ended', () => {
+      expect(getCurrentInstitutionName([{ ...mit, end: 2020 }, stanford])).toEqual('Stanford')
+      expect(getCurrentInstitutionName([{ ...mit, end: currentYear }, stanford])).toEqual(
+        'MIT'
+      )
+      expect(
+        getCurrentInstitutionName([{ ...mit, end: `${currentYear - 1}` }, stanford])
+      ).toEqual('Stanford')
+    })
+
+    test('return undefined when there is no current institution', () => {
+      expect(getCurrentInstitutionName([independent])).toBeUndefined()
+      expect(getCurrentInstitutionName([{ ...mit, end: 2020 }])).toBeUndefined()
+      expect(getCurrentInstitutionName([])).toBeUndefined()
+      expect(getCurrentInstitutionName(undefined)).toBeUndefined()
+    })
+  })
+
   test('return payment status in getPaymentStatus', async () => {
     // isPaperActive is undefined where getPaymentStatus must not call it
     let paymentInvitation, payments, isPaperActive, expectedValue, resultValue

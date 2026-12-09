@@ -1070,7 +1070,11 @@ export default function Forum({
               <div className="invitation-buttons top-level-invitations">
                 <span className="hint">Add:</span>
                 {parentNote.replyInvitations.map((invitation) => {
-                  if (selectedFilters.excludedInvitations?.includes(invitation.id)) return null
+                  if (
+                    selectedFilters.excludedInvitations &&
+                    checkExReadersMatch(selectedFilters.excludedInvitations, [invitation.id])
+                  )
+                    return null
                   const expired = invitation.expdate < Date.now()
 
                   return (
