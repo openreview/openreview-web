@@ -133,6 +133,8 @@ export default function Forum({
   const domain = !parentNote.domain?.startsWith(process.env.SUPER_USER)
     ? parentNote.domain
     : undefined
+  const showInvitations =
+    layout === 'default' && !parentNote.ddate && parentNote.replyInvitations?.length > 0
 
   const events = useSocket(
     repliesLoaded && enableLiveUpdate ? 'forum' : undefined,
@@ -1015,10 +1017,10 @@ export default function Forum({
 
       {repliesLoaded && (
         <div className="filters-container mt-4">
-          {forumViews && (
+          {replyForumViews && (
             <FilterTabs
               forumId={id}
-              forumViews={forumViews}
+              forumViews={replyForumViews}
               replyInvitations={parentNote.replyInvitations}
               newMessageCounts={newMessageCounts}
             />
@@ -1055,78 +1057,65 @@ export default function Forum({
                 attachedToBottom.current = true
               }}
               filterOptions={filterOptions}
-              replyNotes={Object.values(replyNoteMap)}
               numReplies={replyNoteCount.current}
               numRepliesHidden={numRepliesHidden}
             />
           )}
+        </div>
+      )}
 
-          {tabMessage && (
-            <div id="tab-message" className="alert alert-warning">
-              <MarkdownContent content={tabMessage} />
+      <div className="invitations-container">
+        <div className="top-level-actions">
+          {!parentNote.ddate && <PaymentButton forumNote={parentNote} />}
+          {showInvitations && (
+            <div className="invitation-buttons top-level-invitations">
+              <span className="hint">Add:</span>
+              {parentNote.replyInvitations.map((invitation) => {
+                if (selectedFilters.excludedInvitations?.includes(invitation.id)) return null
+                const expired = invitation.expdate < Date.now()
+
+                return (
+                  <button
+                    key={invitation.id}
+                    type="button"
+                    className={`btn btn-xs ${
+                      activeInvitation?.id === invitation.id ? 'active' : ''
+                    } ${expired ? 'expired' : ''}`}
+                    data-id={invitation.id}
+                    onClick={() => setActiveInvitation(activeInvitation ? null : invitation)}
+                    data-toggle="tooltip"
+                    data-placement="top"
+                    title={
+                      expired
+                        ? `${prettyInvitationId(invitation.id)} expired ${dayjs(invitation.expdate).fromNow()}`
+                        : ''
+                    }
+                  >
+                    {prettyInvitationId(invitation.id)}
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
-      )}
-
-      {!parentNote.ddate && (
-        <div className="invitations-container">
-          <div className="top-level-actions">
-            <PaymentButton forumNote={parentNote} />
-            {parentNote.replyInvitations?.length > 0 && layout === 'default' && (
-              <div className="invitation-buttons top-level-invitations">
-                <span className="hint">Add:</span>
-                {parentNote.replyInvitations.map((invitation) => {
-                  if (
-                    selectedFilters.excludedInvitations &&
-                    checkExReadersMatch(selectedFilters.excludedInvitations, [invitation.id])
-                  )
-                    return null
-                  const expired = invitation.expdate < Date.now()
-
-                  return (
-                    <button
-                      key={invitation.id}
-                      type="button"
-                      className={`btn btn-xs ${
-                        activeInvitation?.id === invitation.id ? 'active' : ''
-                      } ${expired ? 'expired' : ''}`}
-                      data-id={invitation.id}
-                      onClick={() => setActiveInvitation(activeInvitation ? null : invitation)}
-                      data-toggle="tooltip"
-                      data-placement="top"
-                      title={
-                        expired
-                          ? `${prettyInvitationId(invitation.id)} expired ${dayjs(invitation.expdate).fromNow()}`
-                          : ''
-                      }
-                    >
-                      {prettyInvitationId(invitation.id)}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-          {activeInvitation && layout === 'default' && (
-            <NoteEditor
-              note={selectedNoteId && selectedInvitationId && stringToObject(prefilledValues)}
-              replyToNote={parentNote}
-              invitation={activeInvitation}
-              className="note-editor-reply depth-even"
-              closeNoteEditor={() => {
-                setActiveInvitation(null)
-              }}
-              onNoteCreated={(note) => {
-                updateNote(note)
-                setActiveInvitation(null)
-                scrollToElement('#forum-replies')
-              }}
-              isDirectReplyToForum={true}
-            />
-          )}
-        </div>
-      )}
+        {showInvitations && activeInvitation && (
+          <NoteEditor
+            note={selectedNoteId && selectedInvitationId && stringToObject(prefilledValues)}
+            replyToNote={parentNote}
+            invitation={activeInvitation}
+            className="note-editor-reply depth-even"
+            closeNoteEditor={() => {
+              setActiveInvitation(null)
+            }}
+            onNoteCreated={(note) => {
+              updateNote(note)
+              setActiveInvitation(null)
+              scrollToElement('#forum-replies')
+            }}
+            isDirectReplyToForum={true}
+          />
+        )}
+      </div>
 
       <div className={`forum-replies-container layout-${layout}`}>
         <div id="forum-replies">
