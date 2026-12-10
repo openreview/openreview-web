@@ -176,7 +176,7 @@ test('create new profile', async (t) => {
     .typeText(emailAddressInputSelector, 'validemail@test.umass.edu')
     .click(signupButtonSelector)
     .expect(Selector('div.activation-message-row').exists)
-    .notOk() // no warning
+    .ok() // warning as subdomain is not in institution domains
     .selectText(emailAddressInputSelector)
     .pressKey('delete')
     .typeText(emailAddressInputSelector, 'melisa@test.com')
