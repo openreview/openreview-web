@@ -89,7 +89,7 @@ const PaymentButton = ({ forumNote }) => {
   }
 
   useEffect(() => {
-    if (isRefreshing) return
+    if (isRefreshing || !user) return
     loadPaymentInvitation()
   }, [forumNote.id, isRefreshing])
 

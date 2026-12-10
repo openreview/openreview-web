@@ -5,12 +5,10 @@ import api from '../lib/api-client'
 import '@testing-library/jest-dom'
 
 let getPaymentStatusReturn
+let useUserReturnValue
 
 jest.mock('nanoid', () => ({ nanoid: () => 'some id' }))
-jest.mock('../hooks/useUser', () => () => ({
-  user: { profile: { id: '~Test_User1' } },
-  isRefreshing: false,
-}))
+jest.mock('../hooks/useUser', () => () => useUserReturnValue)
 jest.mock('../lib/utils', () => ({
   ...jest.requireActual('../lib/utils'),
   getPaymentStatus: jest.fn(() => getPaymentStatusReturn),
@@ -23,6 +21,7 @@ beforeEach(() => {
   global.promptError = jest.fn()
   window.location.hash = ''
   getPaymentStatusReturn = undefined
+  useUserReturnValue = { user: { profile: { id: '~Test_User1' } }, isRefreshing: false }
 })
 
 describe('PaymentButton', () => {
@@ -299,6 +298,24 @@ describe('PaymentButton', () => {
     render(<PaymentButton forumNote={forumNote} />)
 
     expect(await screen.findByRole('button', { name: 'Payment Failed' })).toBeDisabled()
+  })
+
+  test('show nothing for guest', async () => {
+    useUserReturnValue = { user: null, isRefreshing: false }
+    const forumNote = {
+      id: 'someForumNoteId',
+      content: {
+        venueid: { value: 'Venue/2026/Submission' },
+      },
+    }
+    getPaymentStatusReturn = { amount: '123', status: 'payable' }
+
+    const { container } = await act(async () =>
+      render(<PaymentButton forumNote={forumNote} />)
+    )
+
+    expect(container).toBeEmptyDOMElement()
+    expect(api.get).not.toHaveBeenCalled()
   })
 
   test('show nothing when payment status is null', async () => {
