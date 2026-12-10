@@ -580,8 +580,11 @@ export default function ProfileEditor({
                   <strong>
                     Your email addresses are private and hidden from other users.
                   </strong>{' '}
-                  We only send messages to the address marked as “Preferred”. Add an alternate
-                  email so you can recover your account if you lose access to it.
+                  We only send messages to the address marked as “Preferred”.
+                </div>
+                <div className="mt-2">
+                  Add an alternate email so you can recover your account if you lose access to
+                  it.
                 </div>
               </>
             }
