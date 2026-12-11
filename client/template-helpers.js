@@ -219,7 +219,7 @@ Handlebars.registerHelper('noteAuthors', function (content, signatures, details)
           if (authorId && authorId.indexOf('~') === 0) {
             return (
               '<a href="/profile?id=' +
-              encodeURIComponent(authorId) +
+              encodeURIComponent(authorids[i]) +
               '" class="profile-link" data-toggle="tooltip" data-placement="top" title="' +
               authorId +
               '">' +

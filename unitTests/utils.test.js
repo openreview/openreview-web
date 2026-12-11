@@ -128,11 +128,10 @@ describe('utils', () => {
     validEmail = 'test@cs.umass.edu'
     expect(isInstitutionEmail(validEmail, institutionDomains)).toEqual(true)
 
-    let validSubdomainEmail = 'test@test.umass.edu'
-    expect(isInstitutionEmail(validSubdomainEmail, institutionDomains)).toEqual(true)
-
-    validSubdomainEmail = 'test@a.long.sub.domain.cs.umass.edu'
-    expect(isInstitutionEmail(validSubdomainEmail, institutionDomains)).toEqual(true)
+    let subdomainEmailNotInInstitutionList = 'test@alumni.umass.edu'
+    expect(isInstitutionEmail(subdomainEmailNotInInstitutionList, institutionDomains)).toEqual(
+      false
+    )
 
     let invalidEmail = 'test@umass.com'
     expect(isInstitutionEmail(invalidEmail, institutionDomains)).toEqual(false)
