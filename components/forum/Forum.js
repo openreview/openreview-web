@@ -27,7 +27,6 @@ import {
   getLatestReplyReaders,
 } from '../../lib/forum-utils'
 import { prettyId, prettyInvitationId, stringToObject } from '../../lib/utils'
-import Icon from '../Icon'
 import LoadingSpinner from '../LoadingSpinner'
 import NoteEditor from '../NoteEditor'
 import MarkdownContent from '../webfield/MarkdownContent'
@@ -41,6 +40,7 @@ import FilterTabs from './FilterTabs'
 import ForumNote from './ForumNote'
 import ForumReply from './ForumReply'
 import ForumReplyContext from './ForumReplyContext'
+import PaymentButton from './PaymentButton'
 
 dayjs.extend(relativeTime)
 
@@ -121,6 +121,8 @@ export default function Forum({
   const domain = !parentNote.domain?.startsWith(process.env.SUPER_USER)
     ? parentNote.domain
     : undefined
+  const showInvitations =
+    layout === 'default' && !parentNote.ddate && parentNote.replyInvitations?.length > 0
 
   const events = useSocket(
     repliesLoaded && enableLiveUpdate ? 'forum' : undefined,
@@ -1079,10 +1081,10 @@ export default function Forum({
         </div>
       )}
 
-      {parentNote.replyInvitations?.length > 0 &&
-        !parentNote.ddate &&
-        layout === 'default' && (
-          <div className="invitations-container">
+      <div className="invitations-container">
+        <div className="top-level-actions">
+          {!parentNote.ddate && <PaymentButton forumNote={parentNote} />}
+          {showInvitations && (
             <div className="invitation-buttons top-level-invitations">
               <span className="hint">Add:</span>
               {parentNote.replyInvitations.map((invitation) => {
@@ -1115,27 +1117,26 @@ export default function Forum({
                 )
               })}
             </div>
-            {activeInvitation && (
-              <NoteEditor
-                note={
-                  selectedNoteId && selectedInvitationId && stringToObject(prefilledValues)
-                }
-                replyToNote={parentNote}
-                invitation={activeInvitation}
-                className="note-editor-reply depth-even"
-                closeNoteEditor={() => {
-                  setActiveInvitation(null)
-                }}
-                onNoteCreated={(note) => {
-                  updateNote(note)
-                  setActiveInvitation(null)
-                  scrollToElement('#forum-replies')
-                }}
-                isDirectReplyToForum={true}
-              />
-            )}
-          </div>
+          )}
+        </div>
+        {showInvitations && activeInvitation && (
+          <NoteEditor
+            note={selectedNoteId && selectedInvitationId && stringToObject(prefilledValues)}
+            replyToNote={parentNote}
+            invitation={activeInvitation}
+            className="note-editor-reply depth-even"
+            closeNoteEditor={() => {
+              setActiveInvitation(null)
+            }}
+            onNoteCreated={(note) => {
+              updateNote(note)
+              setActiveInvitation(null)
+              scrollToElement('#forum-replies')
+            }}
+            isDirectReplyToForum={true}
+          />
         )}
+      </div>
 
       <div className={`forum-replies-container layout-${layout}`}>
         <div id="forum-replies">
