@@ -241,6 +241,20 @@ const ProfileLink = ({ link, showLinkText }) => {
   )
 }
 
+const VerifiedInstitutionBadge = () => (
+  <Tooltip title="Verified with a confirmed institutional email">
+    <SafetyCertificateOutlined
+      aria-label="Verified institution"
+      style={{
+        fontSize: '0.85rem',
+        marginLeft: '0.35rem',
+        verticalAlign: 'middle',
+        color: colors.mediumDarkBlue,
+      }}
+    />
+  </Tooltip>
+)
+
 const positionsDiffer = (a, b) =>
   (a.position ?? '').toLowerCase() !== (b.position ?? '').toLowerCase()
 const datesDiffer = (a, b) =>
@@ -300,6 +314,7 @@ const ProfileHistory = ({ history, badge, contradictions = [] }) => (
           </>
         )}
       </span>
+      {history.verified && <VerifiedInstitutionBadge />}
       {badge}
     </Col>
     <Col xs={24} sm={4}>
@@ -592,6 +607,7 @@ const BasicProfileView = ({
   contentToShow = ['names', 'emails', 'links', 'history', 'relations', 'expertise'],
   profileAssertions = [],
 }) => {
+  const showEmails = contentToShow.includes('emails') && moderation
   const activeProfileAssertions = profileAssertions.filter((p) => !p.ddate)
   const parentalConsents = activeProfileAssertions.filter(
     (p) => p.invitation === parentalConsentInvitationId
@@ -616,7 +632,7 @@ const BasicProfileView = ({
         </ProfileViewSection>
       )}
 
-      {contentToShow.includes('emails') && (
+      {showEmails && (
         <ProfileViewSection title="Emails">
           <Space separator={<span>{`,\u00a0`}</span>} wrap={true} size={0}>
             {profile.emails
