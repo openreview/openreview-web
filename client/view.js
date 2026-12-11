@@ -4410,12 +4410,12 @@ module.exports = (function () {
     var href = urlPath + '?id=' + noteId + '&name=' + fieldName
     return (
       '<a href="' +
-      href +
+      _.escape(href) +
       '" class="attachment-download-link" title="Download ' +
-      prettyField(fieldName) +
+      _.escape(prettyField(fieldName)) +
       '" target="_blank">' +
       '<span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> &nbsp;' +
-      fileExtension +
+      _.escape(fileExtension) +
       '</a>'
     )
   }
