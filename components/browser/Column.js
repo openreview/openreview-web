@@ -1,5 +1,3 @@
-/* globals promptError: false */
-
 import _ from 'lodash'
 import debounce from 'lodash/debounce'
 import { useSearchParams } from 'next/navigation'
@@ -42,6 +40,8 @@ export default function Column(props) {
     hideInvitation,
     version,
     browseEdgesCache,
+    profiles,
+    loadProfiles,
   } = useContext(EdgeBrowserContext)
   const parent = parentId ? altGlobalEntityMap[parentId] : null
   const otherType = type === 'head' ? 'tail' : 'head'
@@ -227,7 +227,7 @@ export default function Column(props) {
 
     // Profiles
     if (_.has(parent, 'content.name')) {
-      const { name } = parent.content
+      const { name } = profiles[parentId] ?? parent.content
       return (
         <p>
           {invitationNamePlural} for <strong>{name.fullname}</strong>
@@ -349,8 +349,11 @@ export default function Column(props) {
             itemToAdd = {
               id: headOrTailId,
               content: {
-                name: { fullname: prettyId(headOrTailId) },
-                email: headOrTailId,
+                name: {
+                  fullname: headOrTailId.startsWith('~')
+                    ? prettyId(headOrTailId)
+                    : headOrTailId,
+                },
                 title: '',
                 expertise: [],
                 isInvitedProfile: true,
@@ -825,8 +828,11 @@ export default function Column(props) {
             itemToAdd = {
               id: headOrTailId,
               content: {
-                name: { fullname: prettyId(headOrTailId) },
-                email: headOrTailId,
+                name: {
+                  fullname: headOrTailId.startsWith('~')
+                    ? prettyId(headOrTailId)
+                    : headOrTailId,
+                },
                 title: '',
                 expertise: [],
                 isInvitedProfile: hasInviteInvitation || hasProposedAssignmentInvitation,
@@ -952,6 +958,8 @@ export default function Column(props) {
     let [preModifier, postModifier] = ['\\b', '']
     if (escapedTerm.startsWith('#')) {
       ;[preModifier, postModifier] = ['^', '\\b']
+    } else if (escapedTerm.startsWith('~')) {
+      preModifier = '^'
     }
     const searchRegex = new RegExp(preModifier + escapedTerm + postModifier, 'mi')
 
@@ -986,13 +994,26 @@ export default function Column(props) {
   }, [items, searchTerm, columnSort, hideQuotaReached])
 
   useEffect(() => {
+    if (entityType !== 'profile') return
+    loadProfiles(
+      filteredItems
+        .slice(0, numItemsToRender)
+        .filter(
+          (item) =>
+            item.content && !item.content.isDummyProfile && !item.content.isInvitedProfile
+        )
+        .map((item) => item.id)
+    )
+  }, [filteredItems, numItemsToRender])
+
+  useEffect(() => {
     setNumItemsToRender(100)
     colBodyEl.current.scrollTop = 0
   }, [searchTerm, columnSort, hideQuotaReached])
 
   useEffect(() => {
     populateColumnItems()
-  }, [props.loading, entityMapChanged, shouldReloadEntities])
+  }, [props.loading, shouldReloadEntities])
 
   useEffect(() => {
     if (entityMapChanged) {

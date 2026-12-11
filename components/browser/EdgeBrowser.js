@@ -1,9 +1,11 @@
-/* globals promptError: false */
-
 import _ from 'lodash'
 import React from 'react'
 import api from '../../lib/api-client'
-import { formatEntityContent, buildSearchText } from '../../lib/edge-utils'
+import {
+  formatEntityContent,
+  buildSearchText,
+  formatProfileContent,
+} from '../../lib/edge-utils'
 import { prettyId } from '../../lib/utils'
 import Column from './Column'
 import EdgeBrowserContext from './EdgeBrowserContext'
@@ -50,6 +52,7 @@ export default class EdgeBrowser extends React.Component {
       columns: [initialColumn],
       loading: true,
       traverseGroup: null,
+      profiles: {},
     }
 
     this.exploreInterfaceRef = React.createRef()
@@ -57,11 +60,13 @@ export default class EdgeBrowser extends React.Component {
     this.updateMetadataMap = this.updateMetadataMap.bind(this)
     this.updateChildColumn = this.updateChildColumn.bind(this)
     this.reloadColumnEntities = this.reloadColumnEntities.bind(this)
+    this.loadProfiles = this.loadProfiles.bind(this)
 
     this.userId = props.userInfo.userId
 
     this.availableSignaturesInvitationMap = []
     this.browseEdgesCache = new Map()
+    this.profileIdsAlreadyFetched = new Set()
   }
 
   componentDidMount() {
@@ -85,34 +90,30 @@ export default class EdgeBrowser extends React.Component {
   buildEntityMapFromInvitation(headOrTail) {
     // Get all head or tail objects referenced by the traverse parameter invitation
     const invReplyObj = this.traverseInvitation[headOrTail]
-    const requestParams = {
-      ...invReplyObj?.query,
-      ...(invReplyObj.type === 'profile' && {
-        select:
-          'id,content.names,content.preferredEmail,content.emailsConfirmed,content.history,content.expertise',
-      }),
-    } // avoid polluting invReplyObj which is used for compare
+    const requestParams = { ...invReplyObj?.query } // avoid polluting invReplyObj which is used for compare
     const localQuery = invReplyObj?.localQuery
     const apiUrlMap = {
       note: '/notes',
-      profile: '/profiles',
       group: '/groups',
       tag: '/tags',
     }
-    const mainResultsP = api
-      .getAll(apiUrlMap[invReplyObj.type], requestParams, {
-        version: this.version,
-      })
-      .then((results) =>
-        results.filter((result) => {
-          if (localQuery?.content) {
-            return Object.keys(localQuery.content).every(
-              (key) => result.content[key]?.value === localQuery.content[key]
+    const mainResultsP =
+      invReplyObj.type === 'profile'
+        ? Promise.resolve([])
+        : api
+            .getAll(apiUrlMap[invReplyObj.type], requestParams, {
+              version: this.version,
+            })
+            .then((results) =>
+              results.filter((result) => {
+                if (localQuery?.content) {
+                  return Object.keys(localQuery.content).every(
+                    (key) => result.content[key]?.value === localQuery.content[key]
+                  )
+                }
+                return true
+              })
             )
-          }
-          return true
-        })
-      )
 
     // Get all head or tail objects referenced by the start parameter edge
     // invitation. Note: currently startInvitation has to have the same head
@@ -121,15 +122,12 @@ export default class EdgeBrowser extends React.Component {
     const startInv = this.startInvitation?.[headOrTail]
     if (
       startInv &&
+      startInv.type !== 'profile' &&
       (startInv.type !== invReplyObj.type || !_.isEqual(startInv.query, invReplyObj.query))
     ) {
       const startRequestParams = startInv.query || {}
       if (startInv.type === 'note') {
         startRequestParams.invitation = startInv.query.invitation
-      }
-      if (startInv.type === 'profile') {
-        startRequestParams.select =
-          'id,content.names,content.preferredEmail,content.emailsConfirmed,content.history,content.expertise'
       }
       startResultsP = api.getAll(apiUrlMap[startInv.type], startRequestParams, {
         version: this.version,
@@ -193,15 +191,29 @@ export default class EdgeBrowser extends React.Component {
 
         // After profile map has been created, if there are any ids without profiles
         // create dummy profiles for them
+        // similar dummy for profile till it's loaded but without isDummyProfile flag
         if (useInitialKeys) {
           Object.keys(entityMap).forEach((key) => {
             if (entityMap[key]) return
+
+            if (key.startsWith('~')) {
+              entityMap[key] = {
+                id: key,
+                content: {
+                  name: { fullname: prettyId(key) },
+                  title: '',
+                  expertise: [],
+                },
+                searchText: `${key}\n${prettyId(key)}`,
+                traverseEdgesCount: _.get(groupedEdges, [key, 'count'], 0),
+              }
+              return
+            }
 
             entityMap[key] = {
               id: key,
               content: {
                 name: { fullname: key },
-                email: key,
                 title: '',
                 expertise: [],
                 isDummyProfile: true,
@@ -219,8 +231,7 @@ export default class EdgeBrowser extends React.Component {
             entityMap[key] = {
               id: key,
               content: {
-                name: { fullname: prettyId(key) },
-                email: key,
+                name: { fullname: key.startsWith('~') ? prettyId(key) : key },
                 title: '',
                 expertise: [],
                 isDummyProfile: true,
@@ -235,6 +246,45 @@ export default class EdgeBrowser extends React.Component {
         return entityMap
       }
     )
+  }
+
+  loadProfiles(ids) {
+    const idsToLoad = ids.filter((id) => !this.profileIdsAlreadyFetched.has(id))
+    if (!idsToLoad.length) return
+    idsToLoad.forEach((id) => this.profileIdsAlreadyFetched.add(id))
+
+    api
+      .get(
+        '/profiles',
+        {
+          ids: idsToLoad.join(','),
+          select: 'id,content.names,content.history,content.expertise',
+        },
+        { version: this.version }
+      )
+      .then((response) => {
+        const profilesById = _.keyBy(response.profiles, 'id')
+        const loadedProfiles = _.fromPairs(
+          idsToLoad.map((id) => [
+            id,
+            profilesById[id]
+              ? formatProfileContent(profilesById[id].content)
+              : {
+                  name: { fullname: id },
+                  title: '',
+                  expertise: [],
+                  isDummyProfile: true,
+                },
+          ])
+        )
+        this.setState((prevState) => ({
+          profiles: { ...prevState.profiles, ...loadedProfiles },
+        }))
+      })
+      .catch((error) => {
+        idsToLoad.forEach((id) => this.profileIdsAlreadyFetched.delete(id))
+        promptError(error.message)
+      })
   }
 
   addNewColumn(index) {
@@ -418,6 +468,8 @@ export default class EdgeBrowser extends React.Component {
       version: this.version,
       traverseGroup: this.state.traverseGroup,
       browseEdgesCache: this.browseEdgesCache,
+      profiles: this.state.profiles,
+      loadProfiles: this.loadProfiles,
     }
 
     return (
