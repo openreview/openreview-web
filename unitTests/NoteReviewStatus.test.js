@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AcPcConsoleNoteReviewStatus } from '../components/webfield/NoteReviewStatus'
+import api from '../lib/api-client'
 import { renderWithWebFieldContext } from './util'
 import '@testing-library/jest-dom'
 
@@ -17,6 +18,7 @@ global.$ = jest.fn(() => ({
   collapse: jest.fn(),
   hasClass: jest.fn(() => false),
 }))
+global.promptMessage = jest.fn()
 
 describe('AcPcConsoleNoteReviewStatus', () => {
   const note = { id: 'note1Id', forum: 'note1Id', number: 1 }
@@ -161,5 +163,100 @@ describe('AcPcConsoleNoteReviewStatus', () => {
     expect(reviewerRows.length).toEqual(2)
     expect(screen.getAllByRole('link', { name: 'Read First Round Review' }).length).toEqual(2)
     expect(document.querySelectorAll('.custom-stage-reply').length).toEqual(0)
+  })
+
+  describe('reviewer reminder', () => {
+    const buildRowDataWithMissingReview = () => {
+      const rowData = buildRowData()
+      return {
+        ...rowData,
+        officialReviews: [rowData.officialReviews[0]],
+        reviewers: [
+          rowData.reviewers[0],
+          {
+            ...rowData.reviewers[1],
+            hasReview: false,
+            anonymizedGroup: 'AAAI.org/2025/Conference/Submission1/Program_Committee_efgh',
+          },
+        ],
+        reviewProgressData: { ...rowData.reviewProgressData, numReviewsDone: 1 },
+      }
+    }
+    const reminderProviderProps = {
+      value: {
+        ...providerProps.value,
+        emailReplyTo: 'pc@aaai.org',
+        messageSubmissionReviewersInvitationId:
+          'AAAI.org/2025/Conference/Submission{number}/-/Message',
+      },
+    }
+    const renderReminder = () =>
+      renderWithWebFieldContext(
+        <AcPcConsoleNoteReviewStatus
+          rowData={buildRowDataWithMissingReview()}
+          venueId="AAAI.org/2025/Conference"
+          officialReviewName="First_Round_Review"
+          referrerUrl="referrerUrl"
+          shortPhrase="AAAI 2025"
+          submissionName="Submission"
+        />,
+        reminderProviderProps
+      )
+    const getReplyToInput = () =>
+      document.querySelector('#reviewer-reminder-efgh input[name="replyto"]')
+    const getSendButton = () =>
+      document.querySelector('#reviewer-reminder-efgh .modal-footer .btn-primary')
+
+    beforeEach(() => {
+      api.post = jest.fn(() => Promise.resolve({}))
+    })
+
+    test('prefill reply to with the venue contact', async () => {
+      renderReminder()
+      await userEvent.click(screen.getByText('Show Program Committee'))
+
+      expect(getReplyToInput()).toHaveValue('pc@aaai.org')
+    })
+
+    test('send the reminder with the reply to entered by the user', async () => {
+      renderReminder()
+      await userEvent.click(screen.getByText('Show Program Committee'))
+
+      await userEvent.clear(getReplyToInput())
+      await userEvent.type(getReplyToInput(), 'ac@aaai.org')
+      await userEvent.click(getSendButton())
+
+      expect(api.post).toHaveBeenCalledWith(
+        '/messages',
+        expect.objectContaining({
+          groups: ['AAAI.org/2025/Conference/Submission1/Program_Committee_efgh'],
+          replyTo: 'ac@aaai.org',
+          parentGroup: 'AAAI.org/2025/Conference/Submission1/Program_Committee',
+        })
+      )
+    })
+
+    test('show an error and do not send when reply to is not an email', async () => {
+      renderReminder()
+      await userEvent.click(screen.getByText('Show Program Committee'))
+
+      await userEvent.clear(getReplyToInput())
+      await userEvent.type(getReplyToInput(), '~Area_Chair1')
+      await userEvent.click(getSendButton())
+
+      expect(screen.getByText('Reply to email is invalid.')).toBeInTheDocument()
+      expect(api.post).not.toHaveBeenCalled()
+    })
+
+    test('omit reply to when it is empty', async () => {
+      renderReminder()
+      await userEvent.click(screen.getByText('Show Program Committee'))
+
+      await userEvent.clear(getReplyToInput())
+      await userEvent.click(getSendButton())
+
+      expect(api.post).toHaveBeenCalledTimes(1)
+      expect(api.post.mock.calls[0][1]).not.toHaveProperty('replyTo')
+    })
   })
 })

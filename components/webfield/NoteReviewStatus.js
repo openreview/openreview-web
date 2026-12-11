@@ -8,7 +8,13 @@ import upperFirst from 'lodash/upperFirst'
 import Link from 'next/link'
 import { useContext, useState } from 'react'
 import api from '../../lib/api-client'
-import { pluralizeString, prettyField, prettyId, prettyInvitationId } from '../../lib/utils'
+import {
+  isValidEmail,
+  pluralizeString,
+  prettyField,
+  prettyId,
+  prettyInvitationId,
+} from '../../lib/utils'
 import BasicModal from '../BasicModal'
 import Collapse from '../Collapse'
 import ErrorAlert from '../ErrorAlert'
@@ -141,9 +147,16 @@ Click on the link below to go to the ${prettyField(
       officialReviewName
     ).toLowerCase()} page:\n\n{{submit_review_link}}
   \n\nThank you,\n${shortPhrase}`)
+  const [replyTo, setReplyTo] = useState(emailReplyTo ?? '')
   const [error, setError] = useState(null)
 
   const sendReminder = async () => {
+    const cleanReplyTo = replyTo.trim()
+    if (cleanReplyTo && !isValidEmail(cleanReplyTo)) {
+      setError('Reply to email is invalid.')
+      return
+    }
+    setError(null)
     try {
       const forumUrl = `https://openreview.net/forum?id=${note.forum}&noteId=${note.id}&invitationId=${venueId}/${submissionName}${note.number}/-/${officialReviewName}`
       await api.post('/messages', {
@@ -153,7 +166,7 @@ Click on the link below to go to the ${prettyField(
         subject,
         message: message.replaceAll('{{submit_review_link}}', forumUrl),
         parentGroup: `${venueId}/${submissionName}${note.number}/${reviewerName}`,
-        replyTo: emailReplyTo,
+        ...(cleanReplyTo && { replyTo: cleanReplyTo }),
       })
       localStorage.setItem(`${forumUrl}|${reviewer.reviewerProfileId}`, Date.now())
       setUpdateLastSent((p) => !p)
@@ -199,6 +212,18 @@ Click on the link below to go to the ${prettyField(
           value={subject}
           required
           onChange={(e) => setSubject(e.target.value)}
+        />
+        <label htmlFor="replyto">Reply To</label>
+        <p className="hint">
+          Replies from recipients will be sent to this address, and recipients will see it.
+          Enter your own email address to receive their replies directly.
+        </p>
+        <input
+          type="text"
+          name="replyto"
+          className="form-control"
+          value={replyTo}
+          onChange={(e) => setReplyTo(e.target.value)}
         />
         <label htmlFor="message">Email Body</label>
         <textarea
