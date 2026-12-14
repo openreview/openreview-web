@@ -132,6 +132,51 @@ describe('WorkflowInvitations', () => {
     await waitFor(() => expect(getProcessLogQueries().length).toEqual(1))
   })
 
+  test('show the invitees a workflow invitation adds to the invitations it edits', async () => {
+    const addInviteesInvitation = {
+      id: 'ICLR.cc/2027/Conference/-/Official_Comment_Ethics_Participation',
+      domain: 'ICLR.cc/2027/Conference',
+      cdate: 1700000000000,
+      invitees: ['ICLR.cc/2027/Conference/Automated_Administrator'],
+      dateprocesses: [{ dates: ['#{4/cdate}'] }],
+      edit: {
+        invitation: {
+          id: 'ICLR.cc/2027/Conference/Submission${2/content/noteNumber/value}/-/Official_Comment',
+          invitees: {
+            param: {
+              const: {
+                add: [
+                  'ICLR.cc/2027/Conference/Ethics_Chairs',
+                  'ICLR.cc/2027/Conference/Submission${4/content/noteNumber/value}/Ethics_Reviewers',
+                ],
+              },
+            },
+          },
+        },
+      },
+    }
+    api.getAll = jest.fn(() => Promise.resolve([addInviteesInvitation]))
+
+    render(<WorkflowInvitations group={group} />)
+
+    expect(await screen.findByText(/Ethics Chairs/)).toBeInTheDocument()
+    expect(screen.queryByText(/Automated Administrator/)).not.toBeInTheDocument()
+  })
+
+  test('show the invitees of a workflow invitation when the inner invitees are not a list', async () => {
+    const variableInviteesInvitation = {
+      ...dateProcessInvitation,
+      id: 'ICLR.cc/2027/Conference/-/Comment',
+      invitees: ['ICLR.cc/2027/Conference/Program_Chairs'],
+      edit: { invitation: { invitees: '${3/content/invitees/value}' } },
+    }
+    api.getAll = jest.fn(() => Promise.resolve([variableInviteesInvitation]))
+
+    render(<WorkflowInvitations group={group} />)
+
+    expect(await screen.findByText(/Program Chairs/)).toBeInTheDocument()
+  })
+
   test('ignore workflow events of invitations not shown in the timeline', async () => {
     const { rerender } = render(<WorkflowInvitations group={group} />)
 
