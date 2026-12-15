@@ -248,13 +248,32 @@ export default function Page() {
 
   const loadPayments = async () => {
     try {
-      const invitations = await api.getAll('/invitations', {
+      const allInvitations = await api.getAll('/invitations', {
         invitee: true,
         type: 'payment',
         details: 'replytoNote,repliedPayments',
         expired: true,
         trash: true,
       })
+
+      const invitationDomainsUserIsPCOf = new Set(
+        allInvitations.filter((p) => p.details.writable).map((p) => p.domain)
+      )
+      const memberGroups = await Promise.all(
+        [...invitationDomainsUserIsPCOf].map((domain) =>
+          api
+            .get('/groups', { member: user.id, domain, select: 'id' })
+            .then((result) => result.groups)
+        )
+      )
+      const memberGroupIds = new Set(memberGroups.flat().map((p) => p.id))
+
+      const invitations = allInvitations.filter(
+        (p) =>
+          !p.details.writable ||
+          p.invitees.some((q) => q.startsWith(`${p.domain}/`) && memberGroupIds.has(q))
+      )
+
       const domains = new Set(invitations.map((invitation) => invitation.domain))
       const domainGroups = Object.fromEntries(
         await Promise.all(
