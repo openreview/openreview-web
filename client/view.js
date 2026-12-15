@@ -1464,7 +1464,7 @@ module.exports = (function () {
     })
 
     var $fieldValue = fieldValue
-      ? $('<span class="item hint existing-filename">(' + fieldValue + ')</span>')
+      ? $('<span>', { class: 'item hint existing-filename', text: '(' + fieldValue + ')' })
       : null
 
     return $('<div>', { class: 'row' }).append(
@@ -2615,41 +2615,6 @@ module.exports = (function () {
 
       return buildSignatures(result.invitations[0].reply.signatures, noteSignatures, user)
     })
-  }
-
-  // Format essential profile data for display
-  var formatProfileContent = function (profileContent) {
-    var name = _.find(profileContent.names, ['preferred', true]) || profileContent.names[0]
-    var email = profileContent.preferredEmail || profileContent.emails[0]
-
-    var title
-    if (profileContent.history && profileContent.history.length) {
-      var position = _.upperFirst(_.get(profileContent.history, '[0].position', '')).trim()
-      var institutionName = _.get(profileContent.history, '[0].institution.name', '').trim()
-      var institutionDomain = _.get(
-        profileContent.history,
-        '[0].institution.domain',
-        ''
-      ).trim()
-      var institution = institutionDomain
-        ? institutionName + ' (' + institutionDomain + ')'
-        : institutionName
-      var separator = position && institution ? ' at ' : ''
-      title = position + separator + institution
-    } else {
-      title = _.last(email.split('@'))
-    }
-
-    var expertise = _.flatMap(profileContent.expertise, function (entry) {
-      return entry.keywords
-    })
-
-    return {
-      name: name,
-      email: email,
-      title: title,
-      expertise: expertise,
-    }
   }
 
   var prettyId = function (id, onlyLast) {
@@ -4410,12 +4375,12 @@ module.exports = (function () {
     var href = urlPath + '?id=' + noteId + '&name=' + fieldName
     return (
       '<a href="' +
-      href +
+      _.escape(href) +
       '" class="attachment-download-link" title="Download ' +
-      prettyField(fieldName) +
+      _.escape(prettyField(fieldName)) +
       '" target="_blank">' +
       '<span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> &nbsp;' +
-      fileExtension +
+      _.escape(fileExtension) +
       '</a>'
     )
   }
@@ -4555,7 +4520,6 @@ module.exports = (function () {
     hideNoteEditorFields: hideNoteEditorFields,
     deleteOrRestoreNote: deleteOrRestoreNote,
     isValidEmail: isValidEmail,
-    formatProfileContent: formatProfileContent,
     prettyId: prettyId,
     prettyInvitationId: prettyInvitationId,
     prettyContentValue: prettyContentValue,

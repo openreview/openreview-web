@@ -55,7 +55,7 @@ const scrollToElement = (selector) => {
 
 const scrollToChatNote = (selectedNoteId) => {
   const listElem = document.querySelector('#forum-replies .rc-virtual-list-holder')
-  const messageElem = document.querySelector(`[data-id="${selectedNoteId}"]`)
+  const messageElem = document.querySelector(`[data-id="${CSS.escape(selectedNoteId)}"]`)
   if (!listElem || !messageElem) return false
 
   listElem.scrollTop = messageElem.offsetTop - 6
@@ -338,15 +338,15 @@ export default function Forum({
           const didScroll = scrollToChatNote(selectedNoteId)
           if (didScroll) attachedToBottom.current = false
         } else {
-          scrollToElement(`.note[data-id="${selectedNoteId}"]`)
+          scrollToElement(`.note[data-id="${CSS.escape(selectedNoteId)}"]`)
         }
 
         if (selectedInvitationId) {
-          const buttonSelector = `[data-id="${selectedInvitationId}"]`
+          const buttonSelector = `[data-id="${CSS.escape(selectedInvitationId)}"]`
           const selector =
             selectedNoteId === id
               ? `.forum-note a${buttonSelector}, .invitations-container button${buttonSelector}`
-              : `.note[data-id="${selectedNoteId}"] button${buttonSelector}`
+              : `.note[data-id="${CSS.escape(selectedNoteId)}"] button${buttonSelector}`
           const button = document.querySelector(selector)
           if (button) button.click()
         }
