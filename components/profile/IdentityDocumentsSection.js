@@ -1,7 +1,7 @@
 import { Button, Flex, Image, Space } from 'antd'
 import { useState } from 'react'
 import api from '../../lib/api-client'
-import { formatDateTime, inflect } from '../../lib/utils'
+import { formatDateTime } from '../../lib/utils'
 import LoadingSpinner from '../LoadingSpinner'
 
 import styles from '../../styles/components/IdentityDocumentsSection.module.scss'
@@ -235,66 +235,46 @@ export const ParentalConsentSection = ({ profileDocuments, loadIdentityDocuments
   )
 }
 
-export const IdentityDocumentsSection = ({
+export const IdentityDocumentActions = ({
   profileId,
-  profileDocuments,
+  identityDocuments,
   isProfileActivatable,
-  loadIdentityDocuments,
-  tagAndActivateProfile,
-  loadTags,
+  onDeleteAll,
+  onActivateWithIdCheck,
 }) => {
-  const identityDocuments = profileDocuments?.filter(
-    (document) => document.type !== 'parentalConsent'
-  )
   const shouldShowActionButton = identityDocuments?.some(({ ddate }) => !ddate)
 
-  const deleteAllDocuments = async (shouldActiveProfile = false) => {
+  const withConfirmation = (action) => () => {
     const confirmDelete = window.confirm(
       `Identity documents of ${profileId} will be deleted. This action cannot be undone.`
     )
-    if (!confirmDelete) return
-    try {
-      if (shouldActiveProfile) await tagAndActivateProfile?.()
-
-      const { deletedCount } = await api.delete(
-        `/profile-documents/identity/profiles/${profileId}`
-      )
-      promptMessage(
-        `${inflect(deletedCount, 'document has', 'documents have', true)} been deleted`
-      )
-      loadIdentityDocuments()
-      if (shouldActiveProfile) loadTags?.()
-    } catch (error) {
-      promptError(error.message)
-    }
+    if (confirmDelete) action()
   }
 
+  if (!shouldShowActionButton) return null
+
   return (
-    <div>
-      <ProfileDocumentsPreview
-        profileDocuments={identityDocuments}
-        loadIdentityDocuments={loadIdentityDocuments}
-      />
-      {shouldShowActionButton && (
-        <Space>
-          <Button
-            type="primary"
-            style={{ marginTop: '.25rem' }}
-            onClick={() => deleteAllDocuments()}
-          >
-            {isProfileActivatable ? 'Delete Documents Only' : 'Delete Identity Documents'}
-          </Button>
-          {isProfileActivatable && (
-            <Button
-              type="primary"
-              style={{ marginTop: '.25rem' }}
-              onClick={() => deleteAllDocuments(true)}
-            >
-              Activate with ID check
-            </Button>
-          )}
-        </Space>
+    <Space>
+      <Button type="primary" onClick={withConfirmation(onDeleteAll)}>
+        {isProfileActivatable ? 'Delete Documents Only' : 'Delete Identity Documents'}
+      </Button>
+      {isProfileActivatable && (
+        <Button type="primary" onClick={withConfirmation(onActivateWithIdCheck)}>
+          Activate with ID check
+        </Button>
       )}
-    </div>
+    </Space>
+  )
+}
+
+export const IdentityDocumentsSection = ({ profileDocuments, loadIdentityDocuments }) => {
+  const identityDocuments = profileDocuments?.filter(
+    (document) => document.type !== 'parentalConsent'
+  )
+  return (
+    <ProfileDocumentsPreview
+      profileDocuments={identityDocuments}
+      loadIdentityDocuments={loadIdentityDocuments}
+    />
   )
 }

@@ -1,6 +1,7 @@
 import { screen, render, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  IdentityDocumentActions,
   IdentityDocumentsSection,
   ParentalConsentSection,
   ProfileDocumentsPreview,
@@ -55,20 +56,20 @@ describe('ProfileDocumentsPreview', () => {
   })
 })
 
-describe('IdentityDocumentsSection', () => {
+describe('IdentityDocumentActions', () => {
   test('not to show button when there are no documents', () => {
     const props = {
-      profileDocuments: undefined,
+      identityDocuments: undefined,
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
   test('not to show button when all documents are deleted documents', () => {
     const props = {
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -90,14 +91,14 @@ describe('IdentityDocumentsSection', () => {
       ],
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     expect(screen.queryAllByRole('button')).toHaveLength(0)
   })
 
   test('show delete documents button', () => {
     const props = {
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -118,7 +119,7 @@ describe('IdentityDocumentsSection', () => {
       isProfileActivatable: false, // for exmaple profile is already active
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     expect(screen.queryAllByRole('button')).toHaveLength(1)
     expect(
@@ -128,7 +129,7 @@ describe('IdentityDocumentsSection', () => {
 
   test('show delete documents and activate profile button', () => {
     const props = {
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -149,7 +150,7 @@ describe('IdentityDocumentsSection', () => {
       isProfileActivatable: true,
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     expect(screen.queryAllByRole('button')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Delete Documents Only' })).toBeInTheDocument()
@@ -160,7 +161,7 @@ describe('IdentityDocumentsSection', () => {
     window.confirm = jest.fn()
     const props = {
       profileId: '~Test_Id1',
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -181,7 +182,7 @@ describe('IdentityDocumentsSection', () => {
       isProfileActivatable: false,
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     const deleteButton = screen.getByRole('button', { name: 'Delete Identity Documents' })
     await userEvent.click(deleteButton)
@@ -193,17 +194,15 @@ describe('IdentityDocumentsSection', () => {
     })
   })
 
-  test('delete all documents when delete documents button is clicked', async () => {
+  test('call onDeleteAll when delete documents button is clicked', async () => {
     window.confirm = jest.fn(() => true)
-    const loadIdentityDocuments = jest.fn()
-    const tagAndActivateProfile = jest.fn()
-    const loadTags = jest.fn()
-    api.delete = jest.fn(() => Promise.resolve({ deletedCount: 1 }))
-    global.promptMessage = jest.fn()
+    const onDeleteAll = jest.fn()
+    const onActivateWithIdCheck = jest.fn()
+    api.delete = jest.fn()
 
     const props = {
       profileId: '~Test_Id1',
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -222,36 +221,31 @@ describe('IdentityDocumentsSection', () => {
         },
       ],
       isProfileActivatable: true,
-      loadIdentityDocuments,
-      tagAndActivateProfile,
-      loadTags,
+      onDeleteAll,
+      onActivateWithIdCheck,
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     const deleteButton = screen.getByRole('button', { name: 'Delete Documents Only' })
     await userEvent.click(deleteButton)
 
     await waitFor(() => {
-      expect(api.delete).toHaveBeenCalledWith('/profile-documents/identity/profiles/~Test_Id1')
-      expect(global.promptMessage).toHaveBeenCalledWith('1 document has been deleted')
-      expect(loadIdentityDocuments).toHaveBeenCalled()
-      expect(tagAndActivateProfile).not.toHaveBeenCalled()
-      expect(loadTags).not.toHaveBeenCalled()
+      expect(onDeleteAll).toHaveBeenCalled()
+      expect(onActivateWithIdCheck).not.toHaveBeenCalled()
+      expect(api.delete).not.toHaveBeenCalled()
     })
   })
 
-  test('delete all documents and activate profile when activate with id check button is clicked', async () => {
+  test('call onActivateWithIdCheck when activate with id check button is clicked', async () => {
     window.confirm = jest.fn(() => true)
-    const loadIdentityDocuments = jest.fn()
-    const tagAndActivateProfile = jest.fn()
-    const loadTags = jest.fn()
-    api.delete = jest.fn(() => Promise.resolve({ deletedCount: 1 }))
-    global.promptMessage = jest.fn()
+    const onDeleteAll = jest.fn()
+    const onActivateWithIdCheck = jest.fn()
+    api.delete = jest.fn()
 
     const props = {
       profileId: '~Test_Id1',
-      profileDocuments: [
+      identityDocuments: [
         {
           id: 'some id',
           type: 'identity',
@@ -270,12 +264,11 @@ describe('IdentityDocumentsSection', () => {
         },
       ],
       isProfileActivatable: true,
-      loadIdentityDocuments,
-      tagAndActivateProfile,
-      loadTags,
+      onDeleteAll,
+      onActivateWithIdCheck,
     }
 
-    render(<IdentityDocumentsSection {...props} />)
+    render(<IdentityDocumentActions {...props} />)
 
     const activateWithIDCheckButton = screen.getByRole('button', {
       name: 'Activate with ID check',
@@ -283,12 +276,91 @@ describe('IdentityDocumentsSection', () => {
     await userEvent.click(activateWithIDCheckButton)
 
     await waitFor(() => {
-      expect(api.delete).toHaveBeenCalledWith('/profile-documents/identity/profiles/~Test_Id1')
-      expect(global.promptMessage).toHaveBeenCalledWith('1 document has been deleted')
-      expect(loadIdentityDocuments).toHaveBeenCalled()
-      expect(tagAndActivateProfile).toHaveBeenCalled()
-      expect(loadTags).toHaveBeenCalled()
+      expect(onActivateWithIdCheck).toHaveBeenCalled()
+      expect(onDeleteAll).not.toHaveBeenCalled()
+      expect(api.delete).not.toHaveBeenCalled()
     })
+  })
+
+  test('not call any action when confirm is cancelled', async () => {
+    window.confirm = jest.fn(() => false)
+    const onDeleteAll = jest.fn()
+    const onActivateWithIdCheck = jest.fn()
+
+    const props = {
+      profileId: '~Test_Id1',
+      identityDocuments: [
+        {
+          id: 'some id',
+          type: 'identity',
+          extension: 'pdf',
+          filename: 'some name',
+          size: '12345',
+          tcdate: 'test tcdate',
+        },
+        {
+          id: 'another id',
+          type: 'identity',
+          extension: 'pdf',
+          filename: 'another name',
+          size: '12345',
+          tcdate: 'test tcdate',
+        },
+      ],
+      isProfileActivatable: true,
+      onDeleteAll,
+      onActivateWithIdCheck,
+    }
+
+    render(<IdentityDocumentActions {...props} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Documents Only' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Activate with ID check' }))
+
+    expect(window.confirm).toHaveBeenCalledTimes(2)
+    expect(onDeleteAll).not.toHaveBeenCalled()
+    expect(onActivateWithIdCheck).not.toHaveBeenCalled()
+  })
+})
+
+describe('IdentityDocumentsSection', () => {
+  test('show identity documents', () => {
+    const props = {
+      profileDocuments: [
+        {
+          id: 'some id',
+          type: 'identity',
+          extension: 'pdf',
+          filename: 'some name',
+          size: '12345',
+          tcdate: 'test tcdate',
+        },
+      ],
+    }
+
+    render(<IdentityDocumentsSection {...props} />)
+
+    expect(screen.getByText('preview')).toBeInTheDocument()
+    expect(screen.queryAllByRole('button')).toHaveLength(0)
+  })
+
+  test('not to show parental consent documents', () => {
+    const props = {
+      profileDocuments: [
+        {
+          id: 'some id',
+          type: 'parentalConsent',
+          extension: 'pdf',
+          filename: 'some name',
+          size: '12345',
+          tcdate: 'test tcdate',
+        },
+      ],
+    }
+
+    render(<IdentityDocumentsSection {...props} />)
+
+    expect(screen.queryByText('preview')).not.toBeInTheDocument()
   })
 })
 

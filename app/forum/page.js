@@ -1,4 +1,4 @@
-import { pickBy, truncate } from 'lodash'
+import { pickBy, truncate, uniq } from 'lodash'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { stringify } from 'query-string'
@@ -299,12 +299,14 @@ export default async function page({ searchParams }) {
       ? getUniqueInstitutions(authorsValue)
       : []
 
+    const uniqueDomains = uniq(uniqueInstitutions.map((p) => p.domain))
+
     let officialInstitutions = null
-    if (uniqueInstitutions.length > 0 && uniqueInstitutions.length <= 20) {
+    if (uniqueDomains.length > 0 && uniqueDomains.length <= 20) {
       try {
         const { institutions } = await api.get(
           '/settings/institutions',
-          { domains: uniqueInstitutions.map((p) => p.domain) },
+          { domains: uniqueDomains },
           { accessToken: token, remoteIpAddress }
         )
         officialInstitutions = institutions ?? null

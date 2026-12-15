@@ -147,6 +147,41 @@ describe('NoteAuthorsV2', () => {
     expect(screen.getByText('Domain 20 (domain20)')).toBeInTheDocument()
   })
 
+  test('list the same domain once per country/region', () => {
+    const authors = {
+      value: [
+        {
+          fullname: 'Author One',
+          username: '~Author_One1',
+          institutions: [{ domain: 'umass.edu', name: 'UMASS', country: 'US' }],
+        },
+        {
+          fullname: 'Author Two',
+          username: '~Author_Two1',
+          institutions: [{ domain: 'umass.edu', name: 'UMASS', country: 'FR' }],
+        },
+      ],
+      readers: ['everyone'],
+    }
+    const { container } = render(
+      <NoteAuthorsV2
+        authors={authors}
+        authorIds={undefined}
+        noteReaders={['everyone']}
+        showAuthorInstitutions
+      />
+    )
+
+    expect(container.querySelectorAll('.note-authors-institutions>div')).toHaveLength(2)
+    expect(screen.getByText('UMASS (umass.edu) - US')).toBeInTheDocument()
+    expect(screen.getByText('UMASS (umass.edu) - FR')).toBeInTheDocument()
+    const authorOne = screen.getByRole('link', { name: 'Author One' })
+    expect(authorOne.nextSibling.textContent).toEqual('1')
+
+    const authorTwo = screen.getByRole('link', { name: 'Author Two' })
+    expect(authorTwo.nextSibling.textContent).toEqual('2')
+  })
+
   // email author added with object author schema has no profile link
   test('renders institution email author as plain text', () => {
     const authors = {
@@ -281,6 +316,39 @@ describe('consolidateInstitutions', () => {
         domain: 'ustc.edu',
         domains: ['ustc.edu', 'ustc.edu.cn', 'mail.ustc.edu.cn'],
         name: 'University of Science and Technology of China',
+      },
+    ])
+  })
+
+  test('keep one institution object per country/region', () => {
+    const officialInstitutions = [
+      {
+        id: 'ustc.edu',
+        fullname: 'University of Science and Technology of China',
+        domains: ['ustc.edu', 'ustc.edu.cn', 'mail.ustc.edu.cn'],
+      },
+    ]
+    expect(
+      consolidateInstitutions(
+        [
+          { domain: 'mail.ustc.edu.cn', name: 'Some Other Name', country: 'CN' },
+          { domain: 'ustc.edu.cn', name: 'Some Other Name', country: 'CN' },
+          { domain: 'ustc.edu.cn', name: 'Some Other Name', country: 'US' },
+        ],
+        officialInstitutions
+      )
+    ).toEqual([
+      {
+        domain: 'ustc.edu',
+        domains: ['ustc.edu', 'ustc.edu.cn', 'mail.ustc.edu.cn'],
+        name: 'University of Science and Technology of China',
+        country: 'CN',
+      },
+      {
+        domain: 'ustc.edu',
+        domains: ['ustc.edu', 'ustc.edu.cn', 'mail.ustc.edu.cn'],
+        name: 'University of Science and Technology of China',
+        country: 'US',
       },
     ])
   })

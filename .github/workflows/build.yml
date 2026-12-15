@@ -15,6 +15,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-22.04
@@ -45,9 +48,25 @@ jobs:
           fi
           exit "$code"
 
-  build:
+  unit:
     runs-on: ubuntu-22.04
-    needs: lint
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22.x
+          cache: npm
+      - name: Install dependencies
+        run: |
+          npm ci
+          cp .env.example .env.local
+      - name: Run Unit Tests
+        run: npm run unit-test
+
+  e2e:
+    name: e2e (${{ matrix.shard }})
+    runs-on: ubuntu-22.04
 
     env:
       NEXT_PORT: 3030
@@ -72,8 +91,13 @@ jobs:
           --health-retries 10
 
     strategy:
+      # Let the other shard finish, so "Re-run failed jobs" repeats only the shard that failed.
+      fail-fast: false
       matrix:
         node-version: [22.x]
+        # accounts: users from tests/setup only, then tests/e2e_1 and tests/e2e_4.
+        # venues: all of tests/setup, then tests/e2e_2, tests/e2e_3 and the redbutton suites.
+        shard: [accounts, venues]
 
     steps:
       - name: Start MongoDB
@@ -143,7 +167,7 @@ jobs:
         with:
           # For explanation see https://nextjs.org/docs/advanced-features/ci-build-caching#github-actions
           path: openreview-web/.next/cache
-          key: ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-${{ hashFiles('openreview-web/**.js') }}
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-${{ hashFiles('openreview-web/**/*.js', 'openreview-web/**/*.scss') }}
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('openreview-web/package-lock.json') }}-
       - name: Setup openreview-web
@@ -155,10 +179,6 @@ jobs:
         run: |
           cd openreview-web
           NODE_ENV=production SUPER_USER=openreview.net npm run build
-      - name: Run Unit Tests
-        run: |
-          cd openreview-web
-          npm run unit-test
       - name: Run openreview-api-v1
         run: |
           cd openreview-api-v1
@@ -212,14 +232,15 @@ jobs:
         id: setup-chrome
         uses: browser-actions/setup-chrome@v2
         with:
-          chrome-version: '156.0.8078.80'
+          chrome-version: '158.0.8127.88'
       - name: Overwrite default chrome
         run: |
           sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome
+          sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" /usr/bin/google-chrome-stable
       - name: Run TestCafe Tests
         run: |
           cd openreview-web
-          xvfb-run --server-args="-screen 0 1280x720x24" npm run test
+          xvfb-run --server-args="-screen 0 1280x720x24" npm run test:${{ matrix.shard }}
       - name: Check API Logs
         if: failure()
         run: |
@@ -235,6 +256,24 @@ jobs:
           else
             echo "No web logs found"
           fi
+
+  # Branch protection on master requires a check named "build (22.x)". This job is that check: it
+  # passes only when lint, unit and every e2e shard passed. always() keeps it from being skipped,
+  # because a skipped required check counts as passing.
+  build:
+    name: build (22.x)
+    runs-on: ubuntu-22.04
+    needs: [lint, unit, e2e]
+    if: always()
+    steps:
+      - name: Check job results
+        env:
+          LINT: ${{ needs.lint.result }}
+          UNIT: ${{ needs.unit.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "lint: $LINT, unit: $UNIT, e2e: $E2E"
+          [ "$LINT" = success ] && [ "$UNIT" = success ] && [ "$E2E" = success ]
 
   deploy:
     # Allow the job to fetch a GitHub ID token
