@@ -2617,41 +2617,6 @@ module.exports = (function () {
     })
   }
 
-  // Format essential profile data for display
-  var formatProfileContent = function (profileContent) {
-    var name = _.find(profileContent.names, ['preferred', true]) || profileContent.names[0]
-    var email = profileContent.preferredEmail || profileContent.emails[0]
-
-    var title
-    if (profileContent.history && profileContent.history.length) {
-      var position = _.upperFirst(_.get(profileContent.history, '[0].position', '')).trim()
-      var institutionName = _.get(profileContent.history, '[0].institution.name', '').trim()
-      var institutionDomain = _.get(
-        profileContent.history,
-        '[0].institution.domain',
-        ''
-      ).trim()
-      var institution = institutionDomain
-        ? institutionName + ' (' + institutionDomain + ')'
-        : institutionName
-      var separator = position && institution ? ' at ' : ''
-      title = position + separator + institution
-    } else {
-      title = _.last(email.split('@'))
-    }
-
-    var expertise = _.flatMap(profileContent.expertise, function (entry) {
-      return entry.keywords
-    })
-
-    return {
-      name: name,
-      email: email,
-      title: title,
-      expertise: expertise,
-    }
-  }
-
   var prettyId = function (id, onlyLast) {
     var lowercaseExceptions = [
       'conference',
@@ -4555,7 +4520,6 @@ module.exports = (function () {
     hideNoteEditorFields: hideNoteEditorFields,
     deleteOrRestoreNote: deleteOrRestoreNote,
     isValidEmail: isValidEmail,
-    formatProfileContent: formatProfileContent,
     prettyId: prettyId,
     prettyInvitationId: prettyInvitationId,
     prettyContentValue: prettyContentValue,
