@@ -5,7 +5,13 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import api from '../../../lib/api-client'
-import { formatDateTime, prettyContentValue, prettyField, prettyId } from '../../../lib/utils'
+import {
+  formatDateTime,
+  isWorkflowVenue,
+  prettyContentValue,
+  prettyField,
+  prettyId,
+} from '../../../lib/utils'
 import styles from '../../../styles/components/GroupWithInvitation.module.scss'
 import Markdown from '../../../components/EditorComponents/Markdown'
 import Icon from '../../../components/Icon'
@@ -23,7 +29,10 @@ import Alert from '../../../components/Alert'
 
 const groupTabsConfig = (group) => {
   const tabs = [
-    ...(group.id === group.domain && group.details.writable
+    // journals open this page too, but their steps run per submission and they have no workflow
+    ...(group.id === group.domain &&
+    group.details.writable &&
+    isWorkflowVenue(group.details.domain?.content)
       ? [
           {
             id: 'workflowInvitations',
