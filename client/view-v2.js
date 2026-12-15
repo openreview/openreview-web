@@ -453,7 +453,7 @@ module.exports = (function () {
     })
 
     const $fieldValue = fieldValue
-      ? $('<span class="item hint existing-filename">(' + fieldValue + ')</span>')
+      ? $('<span>', { class: 'item hint existing-filename', text: '(' + fieldValue + ')' })
       : null
 
     return $('<div>', { class: 'row' }).append(
