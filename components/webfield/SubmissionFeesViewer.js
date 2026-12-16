@@ -1,4 +1,4 @@
-import { CalendarOutlined, LockOutlined } from '@ant-design/icons'
+import { CalendarOutlined, CopyOutlined, LockOutlined } from '@ant-design/icons'
 import {
   Badge,
   Button,
@@ -230,7 +230,10 @@ const DetailsSection = ({ title, items }) => (
 )
 
 const ReferenceId = ({ id }) => (
-  <Text copyable style={{ wordBreak: 'break-all' }}>
+  <Text
+    copyable={{ icon: [<CopyOutlined key="copy" />, <CopyOutlined key="copied" />] }}
+    style={{ wordBreak: 'break-all' }}
+  >
     {id}
   </Text>
 )
@@ -508,7 +511,7 @@ const SubmissionFeesViewer = () => {
 
       const getPaymentsP = api.getAll(
         '/payments',
-        { invitation: `${venueId}/.*` },
+        { parentInvitations: invitation.id },
         { resultsKey: 'payments' }
       )
       const getNotesP = api.getAll('/notes', {
