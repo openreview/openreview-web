@@ -170,7 +170,8 @@ function VenueFees({ venue, reloadFees }) {
                   </Text>
                   <Flex align="center" wrap gap="small">
                     <Text type="secondary">Submission {fee.number}</Text>
-                    {fee.status === 'failed' && <Tag>Payment failed</Tag>}
+                    {fee.status === 'disputed' && <Tag>Payment disputed</Tag>}
+                    {fee.status === 'refunded' && <Tag>Payment reversed</Tag>}
                     {['inProgressCancelable', 'inProgressNotCancelable'].includes(
                       fee.status
                     ) && (

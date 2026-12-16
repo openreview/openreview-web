@@ -165,11 +165,14 @@ const PaymentButton = ({ forumNote }) => {
           </Button>
         </Tooltip>
       )
-    case 'failed':
+    case 'disputed':
+    case 'refunded':
       return (
-        <Button type="primary" disabled>
-          Payment Failed
-        </Button>
+        <Tooltip title="Contact OpenReview Support about this fee.">
+          <Button type="primary" disabled>
+            {paymentStatus.status === 'disputed' ? 'Payment Disputed' : 'Payment Reversed'}
+          </Button>
+        </Tooltip>
       )
     default:
       return null

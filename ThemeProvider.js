@@ -140,6 +140,13 @@ const theme = {
       colorInfoBg: '#dff0d8',
       width: '80vw',
     },
+    Table: {
+      colorBgContainer: 'transparent',
+      headerBg: 'transparent',
+      headerSplitColor: 'transparent',
+      rowHoverBg: 'transparent',
+      borderColor: backgroundGray,
+    },
     Tooltip: {
       colorBgSpotlight: 'rgba(44, 58, 74, 0.9)',
     },

@@ -282,7 +282,7 @@ describe('PaymentButton', () => {
     expect(cancelButton).toBeDisabled()
   })
 
-  test('show payment failed button when payment status is inProgressNotCancelable', async () => {
+  test('show disabled payment disputed button when payment status is disputed', async () => {
     const forumNote = {
       id: 'someForumNoteId',
       content: {
@@ -292,12 +292,40 @@ describe('PaymentButton', () => {
     getPaymentStatusReturn = {
       invitationId: 'some payment invitation',
       amount: '123',
-      status: 'failed',
+      status: 'disputed',
     }
 
     render(<PaymentButton forumNote={forumNote} />)
 
-    expect(await screen.findByRole('button', { name: 'Payment Failed' })).toBeDisabled()
+    const disputedButton = await screen.findByRole('button', { name: 'Payment Disputed' })
+    await userEvent.hover(disputedButton)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Contact OpenReview Support about this fee.'
+    )
+    expect(disputedButton).toBeDisabled()
+  })
+
+  test('show disabled payment reversed button when payment status is refunded', async () => {
+    const forumNote = {
+      id: 'someForumNoteId',
+      content: {
+        venueid: { value: 'Venue/2026/Submission' },
+      },
+    }
+    getPaymentStatusReturn = {
+      invitationId: 'some payment invitation',
+      amount: '123',
+      status: 'refunded',
+    }
+
+    render(<PaymentButton forumNote={forumNote} />)
+
+    const reversedButton = await screen.findByRole('button', { name: 'Payment Reversed' })
+    await userEvent.hover(reversedButton)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Contact OpenReview Support about this fee.'
+    )
+    expect(reversedButton).toBeDisabled()
   })
 
   test('show nothing for guest', async () => {
