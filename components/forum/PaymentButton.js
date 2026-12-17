@@ -10,6 +10,22 @@ import LoadingIcon from '../LoadingIcon'
 
 dayjs.extend(relativeTime)
 
+const buttonStyle = {
+  height: 'calc(1.125rem + 8px)',
+  verticalAlign: 'middle',
+  fontSize: '0.75rem',
+}
+const tagStyle = {
+  ...buttonStyle,
+  display: 'inline-flex',
+  alignItems: 'center',
+  fontWeight: 700,
+  backgroundColor: '#fff',
+  borderRadius: 3,
+  paddingInline: 7,
+  marginInlineEnd: 0,
+}
+
 const isPaperActive = async (domain, paperVenueId) => {
   const domainGroup = await api.getGroupById(domain)
   return paperVenueId === domainGroup?.content?.submission_venue_id?.value
@@ -113,6 +129,8 @@ const PaymentButton = ({ forumNote }) => {
       return (
         <Button
           type="primary"
+          size="small"
+          style={buttonStyle}
           iconPlacement="end"
           loading={isLoading ? { icon: <LoadingIcon /> } : false}
           onClick={getCheckoutLink}
@@ -122,20 +140,22 @@ const PaymentButton = ({ forumNote }) => {
       )
     case 'paid':
       return (
-        <Tag color="#3e6775" variant="outlined">
-          Fee paid
+        <Tag color="#3e6775" variant="outlined" style={tagStyle}>
+          Submission Fee Paid
         </Tag>
       )
     case 'waived':
       return (
-        <Tag color="#3e6775" variant="outlined">
-          Fee waived
+        <Tag color="#3e6775" variant="outlined" style={tagStyle}>
+          Submission Fee Waived
         </Tag>
       )
     case 'inProgressCancelable':
       return paymentStatus.payment.signature === user?.profile?.id ? (
         <Button
           type="primary"
+          size="small"
+          style={buttonStyle}
           iconPlacement="end"
           loading={isLoading ? { icon: <LoadingIcon /> } : false}
           onClick={cancelAndGetNewCheckoutLink}
@@ -147,6 +167,10 @@ const PaymentButton = ({ forumNote }) => {
           title={`Payment initiated by ${prettyId(paymentStatus.payment.signature)} ${dayjs(paymentStatus.payment.cdate).fromNow()}`}
         >
           <Button
+            color="primary"
+            variant="outlined"
+            size="small"
+            style={buttonStyle}
             iconPlacement="end"
             loading={isLoading ? { icon: <LoadingIcon /> } : false}
             onClick={cancelCheckout}
@@ -160,7 +184,7 @@ const PaymentButton = ({ forumNote }) => {
         <Tooltip
           title={`Payment initiated by ${prettyId(paymentStatus.payment.signature)} ${dayjs(paymentStatus.payment.cdate).fromNow()}`}
         >
-          <Button type="primary" disabled>
+          <Button type="primary" size="small" style={buttonStyle} disabled>
             Payment in Progress
           </Button>
         </Tooltip>
@@ -169,7 +193,7 @@ const PaymentButton = ({ forumNote }) => {
     case 'refunded':
       return (
         <Tooltip title="Contact OpenReview Support about this fee.">
-          <Button type="primary" disabled>
+          <Button type="primary" size="small" style={buttonStyle} disabled>
             {paymentStatus.status === 'disputed' ? 'Payment Disputed' : 'Payment Reversed'}
           </Button>
         </Tooltip>

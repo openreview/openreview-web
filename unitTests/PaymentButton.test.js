@@ -106,7 +106,7 @@ describe('PaymentButton', () => {
     expect(await screen.findByRole('button', { name: 'Cancel Payment' })).toBeInTheDocument()
   })
 
-  test('show paid tag when payment status is paid', async () => {
+  test('show fee paid tag when payment status is paid', async () => {
     const forumNote = {
       id: 'someForumNoteId',
       content: {
@@ -136,13 +136,11 @@ describe('PaymentButton', () => {
 
     render(<PaymentButton forumNote={forumNote} />)
 
-    await waitFor(async () => {
-      expect(screen.queryByRole('button')).not.toBeInTheDocument()
-      expect(screen.getByText('Fee paid')).toBeInTheDocument()
-    })
+    expect(await screen.findByText('Submission Fee Paid')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  test('show paid tag when payment status is waived', async () => {
+  test('show fee waived tag when payment status is waived', async () => {
     const forumNote = {
       id: 'someForumNoteId',
       content: {
@@ -158,10 +156,8 @@ describe('PaymentButton', () => {
 
     render(<PaymentButton forumNote={forumNote} />)
 
-    await waitFor(async () => {
-      expect(screen.queryByRole('button')).not.toBeInTheDocument()
-      expect(screen.getByText('Fee waived')).toBeInTheDocument()
-    })
+    expect(await screen.findByText('Submission Fee Waived')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   test('show cancel payment button when payment status is inProgressCancelable and payment is initiated by another author', async () => {
