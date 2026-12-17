@@ -92,6 +92,23 @@ const AmountStatistic = ({ title, amount, calculation }) => (
   />
 )
 
+const ActiveCount = ({ label, countByStatus }) => (
+  <div>
+    <LabelWithTooltip
+      label={label}
+      tooltip={['active', 'not open yet', 'expired', 'withdrawn', 'desk rejected', 'deleted']
+        .filter((p) => countByStatus[p])
+        .map((p) => `${countByStatus[p]} ${p}`)
+        .join(', ')}
+    />
+    <div>
+      <Text strong style={{ fontSize: '1.25rem' }}>
+        {countByStatus.active ?? 0}
+      </Text>
+    </div>
+  </div>
+)
+
 const IncomeOverview = ({ fees }) => {
   const paidPayments = fees.flatMap((p) => p.payments).filter((p) => p.status === 'paid')
   const pendingFees = fees.filter((p) => p.status === 'pending')
@@ -173,7 +190,7 @@ const IncomeOverview = ({ fees }) => {
   )
 }
 
-const PaymentOverview = ({ fees }) => {
+const PaymentOverview = ({ fees, submissionCountByStatus, invitationCountByStatus }) => {
   const countByStatus = countBy(fees, 'status')
 
   return (
@@ -195,22 +212,33 @@ const PaymentOverview = ({ fees }) => {
             </Tooltip>
           ))}
       </Flex>
-      <Flex wrap gap="large">
-        {paymentStatuses.map(({ value, label, color }) => (
-          <div key={value}>
-            <Badge color={color} text={label} />
-            <div>
-              <Text strong style={{ fontSize: '1.25rem' }}>
-                {countByStatus[value] ?? 0}
-              </Text>{' '}
-              <Text type="secondary">
-                {fees.length
-                  ? `${(((countByStatus[value] ?? 0) * 100) / fees.length).toFixed(2)}%`
-                  : null}
-              </Text>
+      <Flex wrap justify="space-between" gap="large">
+        <Flex wrap gap="large">
+          {paymentStatuses.map(({ value, label, color }) => (
+            <div key={value}>
+              <Badge color={color} text={label} />
+              <div>
+                <Text strong style={{ fontSize: '1.25rem' }}>
+                  {countByStatus[value] ?? 0}
+                </Text>{' '}
+                <Text type="secondary">
+                  {fees.length
+                    ? `${(((countByStatus[value] ?? 0) * 100) / fees.length).toFixed(2)}%`
+                    : null}
+                </Text>
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </Flex>
+        <Flex wrap gap="large">
+          {submissionCountByStatus && (
+            <ActiveCount label="Active Submissions" countByStatus={submissionCountByStatus} />
+          )}
+          <ActiveCount
+            label="Active Payment Invitations"
+            countByStatus={invitationCountByStatus}
+          />
+        </Flex>
       </Flex>
     </Flex>
   )
@@ -484,6 +512,8 @@ const SubmissionFeesViewer = () => {
   const { isRefreshing } = useUser()
   const [fees, setFees] = useState(null)
   const [canReadTransactions, setCanReadTransactions] = useState(false)
+  const [invitationCountByStatus, setInvitationCountByStatus] = useState({})
+  const [submissionCountByStatus, setSubmissionCountByStatus] = useState(null)
   const [error, setError] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [filters, setFilters] = useState({ term: '', status: 'All' })
@@ -506,7 +536,7 @@ const SubmissionFeesViewer = () => {
         type: 'payment',
         expired: true,
         trash: true,
-        select: 'id,ddate,content.amount,edit.payment.note',
+        select: 'id,cdate,ddate,expdate,content.amount,edit.payment.note',
       })
 
       const getPaymentsP = api.getAll(
@@ -588,6 +618,26 @@ const SubmissionFeesViewer = () => {
           !fee.isPaymentInvitationDeleted && !fee.isWithdrawn && !fee.isDeskRejected
         return fee.status !== 'notExist' || canBePaid
       })
+
+      const now = Date.now()
+      setInvitationCountByStatus(
+        countBy(invitations, ({ cdate, ddate, expdate }) => {
+          if (ddate) return 'deleted'
+          if (cdate > now) return 'not open yet'
+          if (expdate <= now) return 'expired'
+          return 'active'
+        })
+      )
+
+      if (notes.length) {
+        setSubmissionCountByStatus(
+          countBy(notes, (note) => {
+            if (note.content.venueid.value === withdrawnVenueId) return 'withdrawn'
+            if (note.content.venueid.value === deskRejectedVenueId) return 'desk rejected'
+            return 'active'
+          })
+        )
+      }
       setCanReadTransactions(transactions !== null)
       setFees(sortBy(loadedFees, 'number'))
     } catch (apiError) {
@@ -661,7 +711,11 @@ const SubmissionFeesViewer = () => {
           </Text>
         </Flex>
         {canReadTransactions && <IncomeOverview fees={fees} />}
-        <PaymentOverview fees={fees} />
+        <PaymentOverview
+          fees={fees}
+          submissionCountByStatus={submissionCountByStatus}
+          invitationCountByStatus={invitationCountByStatus}
+        />
         <Flex align="center" gap="middle" wrap>
           <Input
             style={{ flex: '5 1 200px' }}
@@ -705,6 +759,7 @@ const SubmissionFeesViewer = () => {
             pageSize: 25,
             onChange: setPageNumber,
             showSizeChanger: false,
+            showTotal: (total, [start, end]) => `Showing ${start}-${end} of ${total}`,
             hideOnSinglePage: true,
           }}
           columns={[
