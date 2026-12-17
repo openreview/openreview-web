@@ -5,7 +5,7 @@ import List from 'rc-virtual-list'
 import api from '../../lib/api-client'
 import BasicModal from '../BasicModal'
 import WebFieldContext from '../WebFieldContext'
-import { prettyField } from '../../lib/utils'
+import { isValidEmail, prettyField } from '../../lib/utils'
 
 const MessageReviewersModal = ({
   tableRowsDisplayed,
@@ -32,6 +32,7 @@ const MessageReviewersModal = ({
   const [error, setError] = useState(null)
   const [subject, setSubject] = useState(`${shortPhrase} Reminder`)
   const [message, setMessage] = useState(null)
+  const [replyTo, setReplyTo] = useState(emailReplyTo ?? '')
   const [isSending, setIsSending] = useState(false)
   const [allRecipients, setAllRecipients] = useState([])
   const [recipientsInfo, setRecipientsInfo] = useState([])
@@ -41,6 +42,7 @@ const MessageReviewersModal = ({
   )
   const primaryButtonText = currentStep === 1 ? 'Next' : 'Confirm & Send Messages'
   const uniqueRecipientsInfo = uniqBy(recipientsInfo, (p) => p.preferredId)
+  const cleanReplyTo = replyTo.trim()
 
   const getMessage = (rowData) => {
     if (messageOption.value === 'allAuthors' || messageOption.value === 'allSACs') {
@@ -60,6 +62,11 @@ const MessageReviewersModal = ({
 
   const handlePrimaryButtonClick = async () => {
     if (currentStep === 1) {
+      if (cleanReplyTo && !isValidEmail(cleanReplyTo)) {
+        setError('Reply to email is invalid.')
+        return
+      }
+      setError(null)
       setCurrentStep(2)
       return
     }
@@ -120,7 +127,7 @@ const MessageReviewersModal = ({
                 subject,
                 message: getMessage(rowData),
                 parentGroup: `${venueId}/${submissionName}${rowData.number}/${roleName}`,
-                replyTo: emailReplyTo,
+                ...(cleanReplyTo && { replyTo: cleanReplyTo }),
               })
             })
             return Promise.all(currentBatchSendEmailPs)
@@ -238,6 +245,18 @@ const MessageReviewersModal = ({
               value={subject}
               required
               onChange={(e) => setSubject(e.target.value)}
+            />
+            <label htmlFor="replyto">Reply To</label>
+            <p className="hint">
+              Replies from recipients will be sent to this address, and recipients will see it.
+              Enter your own email address to receive their replies directly.
+            </p>
+            <input
+              type="text"
+              name="replyto"
+              className="form-control"
+              value={replyTo}
+              onChange={(e) => setReplyTo(e.target.value)}
             />
             <label htmlFor="message">Email Body</label>
             <textarea

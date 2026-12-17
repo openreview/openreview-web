@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom'
 import MessageReviewersModal from '../components/webfield/MessageReviewersModal'
 import { renderWithWebFieldContext } from './util'
@@ -77,7 +77,7 @@ describe('MessageReviewersModal', () => {
         basicModalProps.children[1].props.children[1].props.children[1].props.value
       ).toEqual('Test Venue Reminder')
       expect(
-        basicModalProps.children[1].props.children[1].props.children[3].props.value
+        basicModalProps.children[1].props.children[1].props.children[6].props.value
       ).toEqual(expect.stringContaining('Your message...'))
     })
   })
@@ -120,7 +120,7 @@ describe('MessageReviewersModal', () => {
 
     await waitFor(() => {
       expect(
-        basicModalProps.children[1].props.children[1].props.children[3].props.value
+        basicModalProps.children[1].props.children[1].props.children[6].props.value
       ).toEqual(expect.stringContaining('Your message...'))
     })
   })
@@ -730,6 +730,117 @@ describe('MessageReviewersModal', () => {
           invitation: 'TestVenue/Paper2/Secondary_Area_Chairs/-/Message',
         })
       )
+    })
+  })
+
+  describe('reply to', () => {
+    const providerProps = {
+      value: {
+        officialReviewName: 'Official_Review',
+        shortPhrase: 'Test Venue',
+        emailReplyTo: 'email@program.chairs',
+        venueId: 'testVenue',
+        submissionName: 'Submission',
+        messageSubmissionReviewersInvitationId: 'testVenue/Submission{number}/-/Message',
+      },
+    }
+    const componentProps = {
+      tableRowsDisplayed: [
+        {
+          note: { id: 'noteId1', number: 1, forum: 'noteId1' },
+          reviewers: [
+            {
+              reviewerProfileId: '~Reviewer_One1',
+              preferredId: '~Reviewer_One1',
+              anonymizedGroup: 'testVenue/Submission1/Reviewer_ABCD',
+              hasReview: false,
+              noteNumber: 1,
+            },
+          ],
+          messageSignature: 'testVenue/Submission1/Area_Chairs',
+        },
+      ],
+      messageModalId: 'message-reviewers',
+      messageOption: { value: 'allReviewers', label: 'All Reviewers of Selected Submission' },
+      selectedIds: ['noteId1'],
+    }
+    const getReplyToInput = () =>
+      basicModalProps.children[1].props.children[1].props.children[4]
+
+    test('prefill reply to with the venue contact', async () => {
+      renderWithWebFieldContext(<MessageReviewersModal {...componentProps} />, providerProps)
+
+      await waitFor(() => {
+        expect(
+          basicModalProps.children[1].props.children[1].props.children[2].props.children
+        ).toEqual('Reply To')
+        expect(getReplyToInput().props.value).toEqual('email@program.chairs')
+      })
+    })
+
+    test('send the reply to entered by the user', async () => {
+      api.post = jest.fn()
+      renderWithWebFieldContext(<MessageReviewersModal {...componentProps} />, providerProps)
+
+      act(() => {
+        getReplyToInput().props.onChange({ target: { value: '  area@chair.email ' } })
+      })
+
+      await waitFor(async () => {
+        await basicModalProps.onPrimaryButtonClick()
+      })
+      await waitFor(async () => {
+        await basicModalProps.onPrimaryButtonClick()
+      })
+
+      await waitFor(() => {
+        expect(api.post).toHaveBeenCalledTimes(1)
+        expect(api.post).toHaveBeenCalledWith(
+          '/messages',
+          expect.objectContaining({
+            groups: ['testVenue/Submission1/Reviewer_ABCD'],
+            replyTo: 'area@chair.email',
+          })
+        )
+      })
+    })
+
+    test('show an error and stay in step 1 when reply to is not an email', async () => {
+      api.post = jest.fn()
+      renderWithWebFieldContext(<MessageReviewersModal {...componentProps} />, providerProps)
+
+      act(() => {
+        getReplyToInput().props.onChange({ target: { value: '~Area_Chair1' } })
+      })
+
+      await act(async () => {
+        await basicModalProps.onPrimaryButtonClick()
+      })
+
+      expect(basicModalProps.children[0].props.children).toEqual('Reply to email is invalid.')
+      expect(basicModalProps.primaryButtonText).toEqual('Next')
+      expect(api.post).not.toHaveBeenCalled()
+    })
+
+    test('omit reply to when it is empty', async () => {
+      api.post = jest.fn()
+      renderWithWebFieldContext(<MessageReviewersModal {...componentProps} />, providerProps)
+
+      act(() => {
+        getReplyToInput().props.onChange({ target: { value: ' ' } })
+      })
+
+      await waitFor(async () => {
+        await basicModalProps.onPrimaryButtonClick()
+      })
+      await waitFor(async () => {
+        await basicModalProps.onPrimaryButtonClick()
+      })
+
+      await waitFor(() => {
+        expect(api.post).toHaveBeenCalledTimes(1)
+      })
+      expect(api.post.mock.calls[0][1]).not.toHaveProperty('replyTo')
     })
   })
 })
