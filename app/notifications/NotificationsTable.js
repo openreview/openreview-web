@@ -1,14 +1,11 @@
-/* globals DOMPurify, marked: false */
-
-import { useEffect, useState } from 'react'
 import { upperFirst } from 'lodash'
-import Table from '../../components/Table'
-import api from '../../lib/api-client'
-import { formatDateTime, prettyId } from '../../lib/utils'
+import { useEffect, useState } from 'react'
 import Collapse from '../../components/Collapse'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import PaginationLinks from '../../components/PaginationLinks'
-import useUser from '../../hooks/useUser'
+import Table from '../../components/Table'
+import api from '../../lib/api-client'
+import { formatDateTime, prettyId } from '../../lib/utils'
 
 function MessageRow({ message, markViewed }) {
   const [localMessage, setLocalMessage] = useState(message)
@@ -106,6 +103,9 @@ export default function NotificationsTable({
   const messages = allMessages?.length
     ? allMessages.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : null
+  const lastMessageId = allMessages?.[allMessages.length - 1]?.id
+  const shouldLoadMore =
+    allMessages?.length >= 1000 && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
 
   const headingContent = (
     <>
@@ -128,7 +128,15 @@ export default function NotificationsTable({
       to: toEmail,
       after,
     })
-    setAllMessages((existingMessages) => existingMessages.concat(result.messages || []))
+    if (after) {
+      setAllMessages((existingMessages) =>
+        existingMessages?.[existingMessages.length - 1]?.id === after
+          ? existingMessages.concat(result.messages || [])
+          : existingMessages
+      )
+    } else {
+      setAllMessages(result.messages || [])
+    }
   }
 
   useEffect(() => {
@@ -138,12 +146,8 @@ export default function NotificationsTable({
   }, [toEmail])
 
   useEffect(() => {
-    if (!allMessages?.length || allMessages.length < 1000) return
-    const availablePages = Math.ceil(allMessages.length / pageSize)
-    if (currentPage >= availablePages - 5) {
-      getMessages(allMessages[allMessages.length - 1].id)
-    }
-  }, [currentPage])
+    if (shouldLoadMore) getMessages(lastMessageId)
+  }, [shouldLoadMore, lastMessageId])
 
   if (!allMessages)
     return (
