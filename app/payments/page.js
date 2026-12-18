@@ -7,14 +7,18 @@ import { sortBy } from 'lodash'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import ErrorAlert from '../../components/ErrorAlert'
+import { paymentTagStyle } from '../../components/forum/PaymentButton'
 import LoadingIcon from '../../components/LoadingIcon'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import useUser from '../../hooks/useUser'
 import api from '../../lib/api-client'
-import { getPaymentStatus, prettyId } from '../../lib/utils'
+import { getPaymentStatus, prettyId, prettyTasksInvitationId } from '../../lib/utils'
+
+import styles from './Payments.module.scss'
 
 const { Text } = Typography
 const maxCheckoutCount = 25
+const tagStyle = { ...paymentTagStyle, height: '1.375rem' }
 
 dayjs.extend(relativeTime)
 
@@ -34,8 +38,6 @@ function VenueFees({ venue, reloadFees }) {
 
   const pendingFees = sortBy(venue.pending, 'number')
   const settledFees = sortBy(venue.settled, 'number')
-
-  const duedate = pendingFees[0]?.duedate
 
   const selectedFees = pendingFees.filter(
     (fee) => fee.status === 'payable' && selectedIds.includes(fee.invitationId)
@@ -111,24 +113,9 @@ function VenueFees({ venue, reloadFees }) {
   return (
     <Flex vertical gap="middle">
       {pendingFees.length > 0 && (
-        <Flex vertical gap="middle">
+        <Flex vertical gap="small">
           <Flex justify="space-between" align="center" wrap gap="small">
-            <Flex align="baseline" wrap gap="middle">
-              <h4>Pending</h4>
-              {duedate && (
-                <Text type="secondary">
-                  Due:{' '}
-                  {new Date(duedate).toLocaleDateString('en-GB', {
-                    hour: 'numeric',
-                    minute: 'numeric',
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                    timeZoneName: 'long',
-                  })}
-                </Text>
-              )}
-            </Flex>
+            <h4>Pending</h4>
             {selectedFees.length > 0 && (
               <Flex align="center" gap="middle">
                 <Text strong>Total ${(totalAmount / 100).toFixed(2)}</Text>
@@ -143,40 +130,77 @@ function VenueFees({ venue, reloadFees }) {
               </Flex>
             )}
           </Flex>
-          {pendingFees.map((fee) => (
-            <Flex key={fee.invitationId} justify="space-between" align="start" gap="middle">
-              <Flex align="start" gap="small">
-                <Checkbox
-                  checked={selectedFees.includes(fee)}
-                  disabled={fee.status !== 'payable' || isPaying}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      if (selectedFees.length >= maxCheckoutCount) {
-                        promptError(
-                          `You can only pay for ${maxCheckoutCount} submissions at a time`
-                        )
+          {pendingFees.map((fee) => {
+            const timeToDuedate = fee.duedate - Date.now()
+            let dueDateClassName = styles.dueDate
+            if (timeToDuedate < 0) {
+              dueDateClassName = `${styles.dueDate} ${styles.expired}`
+            } else if (timeToDuedate < 3 * 24 * 60 * 60 * 1000) {
+              dueDateClassName = `${styles.dueDate} ${styles.warning}`
+            }
+            const isInProgress = ['inProgressCancelable', 'inProgressNotCancelable'].includes(
+              fee.status
+            )
+
+            return (
+              <div key={fee.invitationId} className={styles.row}>
+                <Flex align="start" gap="small">
+                  <Checkbox
+                    className={styles.checkbox}
+                    checked={selectedFees.includes(fee)}
+                    disabled={fee.status !== 'payable' || isPaying}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        if (selectedFees.length >= maxCheckoutCount) {
+                          promptError(
+                            `You can only pay for ${maxCheckoutCount} submissions at a time`
+                          )
+                          return
+                        }
+                        setSelectedIds((ids) => [...ids, fee.invitationId])
                         return
                       }
-                      setSelectedIds((ids) => [...ids, fee.invitationId])
-                      return
-                    }
-                    setSelectedIds((ids) => ids.filter((p) => p !== fee.invitationId))
-                  }}
-                  aria-label={`Select Submission ${fee.number}`}
-                />
-                <div>
-                  <Text strong>
-                    <a href={`/forum?id=${fee.noteId}`}>{fee.title}</a>
-                  </Text>
-                  <Flex align="center" wrap gap="small">
-                    <Text type="secondary">Submission {fee.number}</Text>
-                    {fee.status === 'disputed' && <Tag>Payment disputed</Tag>}
-                    {fee.status === 'refunded' && <Tag>Payment reversed</Tag>}
-                    {['inProgressCancelable', 'inProgressNotCancelable'].includes(
-                      fee.status
-                    ) && (
-                      <>
-                        <Tag>Payment in progress</Tag>
+                      setSelectedIds((ids) => ids.filter((p) => p !== fee.invitationId))
+                    }}
+                    aria-label={`Select Submission ${fee.number}`}
+                  />
+                  <div className={styles.content}>
+                    <a className={styles.title} href={`/forum?id=${fee.noteId}`}>
+                      {fee.title}
+                    </a>
+                    <Flex className={styles.invitation} align="center" wrap gap="small">
+                      <span>{fee.invitationName}</span>
+                      {fee.duedate && (
+                        <span className={dueDateClassName}>
+                          Due:{' '}
+                          {new Date(fee.duedate).toLocaleDateString('en-GB', {
+                            hour: 'numeric',
+                            minute: 'numeric',
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            timeZoneName: 'long',
+                          })}
+                        </span>
+                      )}
+                      {fee.status === 'disputed' && (
+                        <Tag variant="outlined" style={tagStyle}>
+                          Payment disputed
+                        </Tag>
+                      )}
+                      {fee.status === 'refunded' && (
+                        <Tag variant="outlined" style={tagStyle}>
+                          Payment reversed
+                        </Tag>
+                      )}
+                      {isInProgress && (
+                        <Tag variant="outlined" style={tagStyle}>
+                          Payment in progress
+                        </Tag>
+                      )}
+                    </Flex>
+                    {isInProgress && (
+                      <Flex align="center" wrap gap="small">
                         <Text type="secondary">
                           Initiated by {prettyId(fee.payment.signature)}{' '}
                           {dayjs(fee.payment.cdate).fromNow()}
@@ -196,43 +220,57 @@ function VenueFees({ venue, reloadFees }) {
                             Cancel Payment
                           </Button>
                         )}
-                      </>
+                      </Flex>
                     )}
-                  </Flex>
-                </div>
-              </Flex>
-              <Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
-                ${(fee.amount / 100).toFixed(2)}
-              </Text>
-            </Flex>
-          ))}
+                  </div>
+                </Flex>
+                <Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+                  ${(fee.amount / 100).toFixed(2)}
+                </Text>
+              </div>
+            )
+          })}
         </Flex>
       )}
 
       {settledFees.length > 0 && (
-        <Flex vertical gap="middle">
+        <Flex vertical gap="small">
           <h4>Settled</h4>
           {settledFees.map((fee) => (
-            <Flex key={fee.invitationId} justify="space-between" align="start" gap="middle">
-              <div>
-                <a href={`/forum?id=${fee.noteId}`}>{fee.title}</a>
+            <div key={fee.invitationId} className={`${styles.row} ${styles.settledRow}`}>
+              <div className={styles.content}>
                 <Flex align="center" wrap gap="small">
-                  <Text type="secondary">Submission {fee.number}</Text>
-                  <Tag color="#3e6775" variant="outlined">
-                    {fee.payment.status === 'paid' ? 'Fee paid' : 'Fee waived'}
+                  <a className={styles.title} href={`/forum?id=${fee.noteId}`}>
+                    {fee.title}
+                  </a>
+                  {fee.noteStatus === 'withdrawn' && (
+                    <Tag variant="outlined" style={tagStyle}>
+                      Withdrawn
+                    </Tag>
+                  )}
+                  {fee.noteStatus === 'deskRejected' && (
+                    <Tag variant="outlined" style={tagStyle}>
+                      Desk rejected
+                    </Tag>
+                  )}
+                </Flex>
+                <Flex className={styles.invitation} align="center" wrap gap="small">
+                  <span>{fee.invitationName}</span>
+                  <Tag color="#3e6775" variant="outlined" style={tagStyle}>
+                    {fee.payment.status === 'paid'
+                      ? 'Submission Fee Paid'
+                      : 'Submission Fee Waived'}
                   </Tag>
-                  {fee.noteStatus === 'withdrawn' && <Tag>Withdrawn</Tag>}
-                  {fee.noteStatus === 'deskRejected' && <Tag>Desk rejected</Tag>}
-                  <Text type="secondary">
+                  <span className={styles.settledDate}>
                     {dayjs(fee.payment.mdate).format('MMMM D, YYYY')}
                     {fee.payment.status === 'paid' && ` by ${prettyId(fee.payment.signature)}`}
-                  </Text>
+                  </span>
                 </Flex>
               </div>
               <Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
                 {fee.payment.status === 'paid' && `$${(fee.payment.amount / 100).toFixed(2)}`}
               </Text>
-            </Flex>
+            </div>
           ))}
         </Flex>
       )}
@@ -269,11 +307,12 @@ export default function Page() {
       )
       const memberGroupIds = new Set(memberGroups.flat().map((p) => p.id))
 
-      const invitations = allInvitations.filter(
-        (p) =>
-          !p.details.writable ||
-          p.invitees.some((q) => q.startsWith(`${p.domain}/`) && memberGroupIds.has(q))
-      )
+      const invitations = allInvitations
+      //   .filter(
+      //   (p) =>
+      //     !p.details.writable ||
+      //     p.invitees.some((q) => q.startsWith(`${p.domain}/`) && memberGroupIds.has(q))
+      // )
 
       const domains = new Set(invitations.map((invitation) => invitation.domain))
       const domainGroups = Object.fromEntries(
@@ -298,6 +337,7 @@ export default function Page() {
           return {
             ...paymentStatus,
             domain: invitation.domain,
+            invitationName: prettyTasksInvitationId(invitation.id, invitation.domain),
             noteId: invitation.edit.payment.note,
             number: note.number,
             title: note.content.title.value,

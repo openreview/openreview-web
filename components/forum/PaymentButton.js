@@ -15,7 +15,8 @@ const buttonStyle = {
   verticalAlign: 'middle',
   fontSize: '0.75rem',
 }
-const tagStyle = {
+
+export const paymentTagStyle = {
   ...buttonStyle,
   display: 'inline-flex',
   alignItems: 'center',
@@ -140,13 +141,13 @@ const PaymentButton = ({ forumNote }) => {
       )
     case 'paid':
       return (
-        <Tag color="#3e6775" variant="outlined" style={tagStyle}>
+        <Tag color="#3e6775" variant="outlined" style={paymentTagStyle}>
           Submission Fee Paid
         </Tag>
       )
     case 'waived':
       return (
-        <Tag color="#3e6775" variant="outlined" style={tagStyle}>
+        <Tag color="#3e6775" variant="outlined" style={paymentTagStyle}>
           Submission Fee Waived
         </Tag>
       )

@@ -700,16 +700,19 @@ const SubmissionFeesViewer = () => {
         instructions={header?.instructions}
       />
       <Flex vertical gap="large">
-        <Flex wrap gap="large">
-          <Text>
-            <CalendarOutlined /> Due Date: {formatDateTime(duedate, dateTimeOption)}{' '}
-            <Text type="secondary">({dayjs(duedate).fromNow()})</Text>
-          </Text>
-          <Text>
-            <LockOutlined /> Exp Date: {formatDateTime(expdate, dateTimeOption)}{' '}
-            <Text type="secondary">({dayjs(expdate).fromNow()})</Text>
-          </Text>
-        </Flex>
+        {duedate && (
+          <Flex wrap gap="large">
+            <Text>
+              <CalendarOutlined /> Due Date: {formatDateTime(duedate, dateTimeOption)}{' '}
+              <Text type="secondary">({dayjs(duedate).fromNow()})</Text>
+            </Text>
+
+            <Text>
+              <LockOutlined /> Exp Date: {formatDateTime(expdate, dateTimeOption)}{' '}
+              <Text type="secondary">({dayjs(expdate).fromNow()})</Text>
+            </Text>
+          </Flex>
+        )}
         {canReadTransactions && <IncomeOverview fees={fees} />}
         <PaymentOverview
           fees={fees}
