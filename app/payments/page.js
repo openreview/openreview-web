@@ -13,7 +13,7 @@ import useUser from '../../hooks/useUser'
 import api from '../../lib/api-client'
 import { getPaymentStatus, prettyId } from '../../lib/utils'
 
-const { Text, Paragraph } = Typography
+const { Text } = Typography
 const maxCheckoutCount = 25
 
 dayjs.extend(relativeTime)
@@ -377,7 +377,7 @@ export default function Page() {
               }))}
             />
           ) : (
-            <p className="empty-message">No Payments available</p>
+            <p className="empty-message">No payments available</p>
           )}
         </>
       )}

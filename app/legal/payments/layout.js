@@ -5,5 +5,5 @@ export default function Layout({ children }) {
 }
 
 export const metadata = {
-  title: 'Payments | OpenReview',
+  title: 'Submission Fees | OpenReview',
 }
