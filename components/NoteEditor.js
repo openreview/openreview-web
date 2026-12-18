@@ -565,6 +565,9 @@ const NoteEditor = ({
         editReaderValues: await getEditReaderValues(roleNames, invitation, noteEditorData),
         editWriterValues: getEditWriterValues(),
         ...(!note?.id && replyToNote && { replyto: replyToNote.id }),
+        ...(!note?.id &&
+          replyToNote &&
+          invitation.edit?.note?.forum?.param && { forum: replyToNote.forum }),
         editContent: editContentData,
       }
 
