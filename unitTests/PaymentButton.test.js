@@ -125,9 +125,7 @@ describe('PaymentButton', () => {
           {
             id: 'some payment invitation',
             expdate: Date.now() + 1000,
-            content: {
-              amount: { value: 123 },
-            },
+            edit: { payment: { amount: 123 } },
             details: { repliedPayments: [{ id: 'somePaymentId', status: 'paid' }] },
           },
         ],

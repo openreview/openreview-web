@@ -1314,7 +1314,7 @@ describe('utils', () => {
     // #region deleted payment invitation + paid
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       ddate: new Date().getTime(),
     }
     payments = [{ status: 'paid' }]
@@ -1332,7 +1332,7 @@ describe('utils', () => {
     // #region deleted payment invitation + waived
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       ddate: new Date().getTime(),
     }
     payments = [{ status: 'waived' }]
@@ -1350,7 +1350,7 @@ describe('utils', () => {
     // #region expired payment invitation + no payment
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = []
@@ -1363,7 +1363,7 @@ describe('utils', () => {
     // #region expired payment invitation + paid
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = [{ status: 'paid' }]
@@ -1381,7 +1381,7 @@ describe('utils', () => {
     // #region expired payment invitation + waived
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = [{ status: 'waived' }]
@@ -1399,7 +1399,7 @@ describe('utils', () => {
     // #region expired payment invitation + pending
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = [{ status: 'pending' }]
@@ -1417,7 +1417,7 @@ describe('utils', () => {
     // #region expired payment invitation + disputed
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = [{ status: 'disputed' }]
@@ -1434,7 +1434,7 @@ describe('utils', () => {
     // #region expired payment invitation + refunded
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() - 1,
     }
     payments = [{ status: 'refunded' }]
@@ -1451,7 +1451,7 @@ describe('utils', () => {
     // #region active payment invitation + no payment + active paper
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = []
     isPaperActive = () => true
@@ -1467,7 +1467,7 @@ describe('utils', () => {
     // #region active payment invitation with future expdate + no payment + active paper
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
       expdate: new Date().getTime() + 10000,
     }
     payments = []
@@ -1484,7 +1484,7 @@ describe('utils', () => {
     // #region active payment invitation + no payment + inactive paper
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = []
     isPaperActive = () => false
@@ -1496,7 +1496,7 @@ describe('utils', () => {
     // #region active payment invitation + paid
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = [{ status: 'paid' }]
     isPaperActive = undefined
@@ -1513,7 +1513,7 @@ describe('utils', () => {
     // #region active payment invitation + waived
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = [{ status: 'waived' }]
     isPaperActive = undefined
@@ -1530,7 +1530,7 @@ describe('utils', () => {
     // #region active payment invitation + pending
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = [{ status: 'pending' }]
     isPaperActive = undefined
@@ -1547,7 +1547,7 @@ describe('utils', () => {
     // #region active payment invitation + disputed
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = [{ status: 'disputed' }]
     isPaperActive = undefined
@@ -1563,7 +1563,7 @@ describe('utils', () => {
     // #region active payment invitation + refunded
     paymentInvitation = {
       id: 'somePaymentInvitaitonId',
-      content: { amount: { value: '123' } },
+      edit: { payment: { amount: '123' } },
     }
     payments = [{ status: 'refunded' }]
     isPaperActive = undefined
