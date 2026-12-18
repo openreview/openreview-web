@@ -347,17 +347,12 @@ export default function Page() {
   return (
     <>
       <header>
-        <h1>Submission Fees</h1>
+        <h1>Payments</h1>
       </header>
       {error && <ErrorAlert error={error} />}
       {!venues && !error && <LoadingSpinner />}
       {venues && !error && (
         <>
-          <Paragraph type="secondary">
-            Each submission&apos;s fee only needs to be settled once, by any one of its
-            authors.
-          </Paragraph>
-
           {venues.length ? (
             <Collapse
               accordion
@@ -382,7 +377,7 @@ export default function Page() {
               }))}
             />
           ) : (
-            <p className="empty-message">No submission fees for papers you are an author of</p>
+            <p className="empty-message">No Payments available</p>
           )}
         </>
       )}
