@@ -27,7 +27,6 @@ import {
   getLatestReplyReaders,
 } from '../../lib/forum-utils'
 import { prettyId, prettyInvitationId, stringToObject } from '../../lib/utils'
-import Icon from '../Icon'
 import LoadingSpinner from '../LoadingSpinner'
 import NoteEditor from '../NoteEditor'
 import MarkdownContent from '../webfield/MarkdownContent'

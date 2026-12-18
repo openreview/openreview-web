@@ -9,6 +9,7 @@ import { NoteAuthorsV2 } from '../NoteAuthors'
 import { NoteContentV2 } from '../NoteContent'
 import NoteEditor from '../NoteEditor'
 import OtherVersions from './OtherVersions'
+import PaymentButton from './PaymentButton'
 
 dayjs.extend(relativeTime)
 
@@ -112,6 +113,8 @@ function ForumNote({ note, updateNote, deleteOrRestoreNote, officialInstitutions
         <ForumMeta note={note} />
 
         <div className="invitation-buttons">
+          {!note.ddate && <PaymentButton forumNote={note} />}
+
           {editInvitations?.length > 0 && !pastDue && (
             <div className="btn-group">
               <button
