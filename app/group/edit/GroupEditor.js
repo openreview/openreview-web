@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { stringify } from 'query-string'
 import CommonLayout from '../../CommonLayout'
 import styles from '../Group.module.scss'
-import { prettyId } from '../../../lib/utils'
+import { hasEditInvitationPages, prettyId } from '../../../lib/utils'
 import EditBanner from '../../../components/EditBanner'
 import { groupModeToggle } from '../../../lib/banner-links'
 import useUser from '../../../hooks/useUser'
@@ -74,7 +74,7 @@ export default function GroupEditor({ id, query }) {
       </CommonLayout>
     )
 
-  if (!group.details.domain?.content?.request_form_invitation)
+  if (!hasEditInvitationPages(group.details.domain?.content))
     return <GroupAdmin id={id} query={query} />
 
   const editBanner = <EditBanner>{groupModeToggle('edit', group.id)}</EditBanner>

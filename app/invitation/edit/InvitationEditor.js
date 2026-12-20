@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { stringify } from 'query-string'
 import CommonLayout from '../../CommonLayout'
 import styles from '../Invitation.module.scss'
-import { prettyId } from '../../../lib/utils'
+import { hasEditInvitationPages, prettyId } from '../../../lib/utils'
 import EditBanner from '../../../components/EditBanner'
 import { invitationModeToggle } from '../../../lib/banner-links'
 import InvitationWithInvitation from '../../../components/invitation/InvitationWithInvitation'
@@ -60,7 +60,7 @@ export default function InvitationEditor({ id, query }) {
         <LoadingSpinner />
       </CommonLayout>
     )
-  if (!invitation.domain?.content?.request_form_invitation)
+  if (!hasEditInvitationPages(invitation.domain?.content))
     return <InvitationAdmin id={id} query={query} />
 
   const editBanner = <EditBanner>{invitationModeToggle('edit', invitation.id)}</EditBanner>
