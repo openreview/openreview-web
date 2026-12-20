@@ -71,6 +71,17 @@ const workflowGroupKeys = [
   },
 ]
 
+// The invitees of the invitations a workflow invitation creates or edits are not always a list: a workflow
+// invitation that adds groups to the invitees of existing invitations sets them with a param, e.g.
+// { param: { const: { add: [...] } } }. Return the groups it sets or adds, or null when there is no list to show
+const getInnerInvitationInvitees = (innerInvitees) => {
+  const value = innerInvitees?.param ? innerInvitees.param.const : innerInvitees
+  if (Array.isArray(value)) return value
+  if (Array.isArray(value?.add)) return value.add
+  if (Array.isArray(value?.append)) return value.append
+  return null
+}
+
 const EditInvitationProcessLogStatus = ({ processLogs, isMissingValue }) => {
   if (isMissingValue) {
     return (
@@ -257,8 +268,10 @@ const WorkflowInvitationRow = ({
   const { user } = useUser()
   const profileId = user?.profile?.id
 
-  const innerInvitationInvitee = invitation.edit?.invitation?.invitees
-  const invitees = innerInvitationInvitee ?? invitation.invitees
+  const invitees =
+    getInnerInvitationInvitees(invitation.edit?.invitation?.invitees) ??
+    invitation.invitees ??
+    []
   const isCreatingSubInvitations = invitation.dateprocesses?.length > 0
   const isCollapsed = collapsedWorkflowInvitationIds.includes(invitation.id)
   const pendingTasks = workflowTasks.filter(
