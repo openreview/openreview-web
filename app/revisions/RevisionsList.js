@@ -3,13 +3,13 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import LoadingSpinner from '../../components/LoadingSpinner'
-import Edit from '../../components/Edit/Edit'
 import BasicModal from '../../components/BasicModal'
+import Edit from '../../components/Edit/Edit'
 import ErrorAlert from '../../components/ErrorAlert'
-import NoteEditor from '../../components/NoteEditor'
-import { EditButton, RestoreButton, TrashButton } from '../../components/IconButton'
 import ConfirmDeleteModal from '../../components/forum/ConfirmDeleteModal'
+import { EditButton, RestoreButton, TrashButton } from '../../components/IconButton'
+import LoadingSpinner from '../../components/LoadingSpinner'
+import NoteEditor from '../../components/NoteEditor'
 
 const UpdateModal = ({ editInfo, setEditToChange, loadEdits }) => {
   const [errorMessage, setErrorMessage] = useState(null)
@@ -86,7 +86,7 @@ export function V1RevisionsList({ revisions, user, selectedIndexes, setSelectedI
         )
         let errorText = 'Could not save note'
         if (errors && errors.length) {
-          errorText = window.translateErrorMessage(errors[0])
+          errorText = view.iMess(errors[0])
         }
         $('#note-editor-modal .modal-body .alert-danger').append(errorText)
         $('#note-editor-modal').animate({ scrollTop: 0 }, 400)

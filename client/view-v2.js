@@ -826,13 +826,14 @@ module.exports = (function () {
         })
       : null
 
-    // Display modal showing full BibTeX reference. Click handler is definied in public/index.js
+    // Display modal showing full BibTeX reference
     var $bibtexLink =
       note.content?._bibtex?.value && params.withBibtexLink
-        ? $(
-            '<span class="item"><a href="#" data-target="#bibtex-modal" data-toggle="modal" data-bibtex="' +
-              encodeURIComponent(note.content._bibtex.value) +
-              '">Show Bibtex</a></span>'
+        ? $('<span>', { class: 'item' }).append(
+            $('<a>', { href: '#', text: 'Show Bibtex' }).on('click', function (e) {
+              e.preventDefault()
+              showBibtexModal(note.content._bibtex.value)
+            })
           )
         : null
 
