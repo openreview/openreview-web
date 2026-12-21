@@ -3,7 +3,21 @@
 import { Col, Row, Table, Typography } from 'antd'
 import Link from 'next/link'
 
+import styles from './Payments.module.scss'
+
 const { Title, Paragraph, Text } = Typography
+
+function Screenshot({ src, width, height, caption }) {
+  const path = `/images/payments/${src}`
+  return (
+    <figure className={styles.screenshot}>
+      <a href={path} target="_blank" rel="noopener noreferrer">
+        <img src={path} width={width} height={height} alt={caption} />
+      </a>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  )
+}
 
 export default function Page() {
   return (
@@ -72,8 +86,10 @@ export default function Page() {
               in OpenReview before payment.
             </li>
             <li>
-              The fee is charged in US dollars. If your card or account uses another currency,
-              your bank or payment provider converts it.
+              The fee is set in US dollars. Checkout may also offer to pay in your local
+              currency, at an exchange rate shown before you pay. If you pay in US dollars and
+              your card or account uses another currency, your bank or payment provider
+              converts it.
             </li>
             <li>
               Each submission to each venue is charged separately. A paper that is rejected and
@@ -98,6 +114,12 @@ export default function Page() {
               paper that owes a fee gets a payment task in the authors' OpenReview Tasks list.
               Authors also receive email reminders. Papers that qualify for a $0 fee are not
               asked to pay.
+              <Screenshot
+                src="01-author-console-pending.png"
+                width={1280}
+                height={300}
+                caption="The payment task in the Author Console, before payment."
+              />
             </li>
             <li>
               <Text strong>Choose who pays.</Text> Any one author can pay. An author can also
@@ -107,14 +129,45 @@ export default function Page() {
             <li>
               <Text strong>Check out.</Text> The payer is taken to a secure checkout page
               hosted by Stripe, our payment processor. The page shows the venue, the paper and
-              the amount in US dollars. Before paying, the payer ticks a box to accept the{' '}
+              the amount, in US dollars or the payer's local currency. Before paying, the payer
+              ticks a box to accept the{' '}
               <Link href="/legal/terms">OpenReview Terms of Use</Link> and the refund policy on
               this page.
+              <Screenshot
+                src="02-forum-submission-fee-button.png"
+                width={1280}
+                height={390}
+                caption="The Pay Submission Fee button on the submission's forum page."
+              />
+              <Screenshot
+                src="03-stripe-checkout.png"
+                width={1052}
+                height={924}
+                caption="The Stripe checkout page, with US dollars selected as the currency."
+              />
             </li>
             <li>
               <Text strong>Get confirmation and a receipt.</Text> When the payment succeeds,
               the paper is marked as paid in OpenReview and the payer receives a PDF receipt
               for the service, suitable for reimbursement.
+              <Screenshot
+                src="04-payment-confirmation.png"
+                width={1280}
+                height={540}
+                caption="The confirmation page shown after payment, with a link back to the submission."
+              />
+              <Screenshot
+                src="05-payment-confirmation-email.png"
+                width={849}
+                height={355}
+                caption="The payment confirmation email, as shown on the OpenReview Notifications page."
+              />
+              <Screenshot
+                src="06-author-console-complete.png"
+                width={1280}
+                height={300}
+                caption="The payment task in the Author Console after payment. Completed tasks have a gray background."
+              />
             </li>
             <li>
               <Text strong>The payment window closes.</Text> Each venue sets a closing date for
