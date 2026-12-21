@@ -19,6 +19,7 @@ import {
   addTagToReactionsList,
   parseFilterQuery,
   replaceFilterWildcards,
+  canOpenTab,
   checkExReadersMatch,
   checkFiltersMatch,
   checkGroupMatch,
@@ -614,33 +615,34 @@ export default function Forum({
   useEffect(() => {
     if (!parentNote) return
 
+    const selectedNote = replyNoteMap?.[selectedNoteId]
+    const firstTabWithSelectedNote =
+      selectedNote &&
+      forumViews?.find(
+        (view) =>
+          canOpenTab(view, parentNote.replyInvitations) &&
+          checkFiltersMatch(selectedNote, parseFilterQuery(view.filter))
+      )
+    const defaultTabId =
+      query?.filter || query?.search || query?.sort || query?.nesting
+        ? null
+        : (firstTabWithSelectedNote ?? forumViews?.[0])?.id
+
     const handleRouteChange = (hashChangeEvent) => {
-      const [_, tabId] = (window.location.hash || '').split('#')
+      const [_, hashTabId] = (window.location.hash || '').split('#')
+      const tabId = hashTabId || defaultTabId
       if (!tabId || !forumViews) return
 
       // The hash can be a link shared by another user or have the id of a view that was split into
       // one tab per invitation after a second chat became readable, so move it to its conversation
       const tab = findForumView(forumViews, tabId)
-      if (!tab) return
-
-      const primaryInvitationId = tab.expandedInvitations?.[0]
-      if (primaryInvitationId && !tab.readOnly) {
-        const primaryInvitation = parentNote.replyInvitations?.find((inv) =>
-          checkGroupMatch(primaryInvitationId, inv.id)
-        )
-        if (
-          !primaryInvitation ||
-          (primaryInvitation.expdate && primaryInvitation.expdate < Date.now())
-        ) {
-          return
-        }
-      }
+      if (!tab || !canOpenTab(tab, parentNote.replyInvitations)) return
 
       if (!hashChangeEvent && tab.id === appliedTabIdRef.current) return
       // The applied view continues in its new tab, keeping the filters the user selected
       const isSameConversation = tab.id !== tabId && appliedTabIdRef.current === tabId
       appliedTabIdRef.current = tab.id
-      if (tab.id !== tabId) {
+      if (tab.id !== hashTabId) {
         window.history.replaceState(window.history.state, '', `#${tab.id}`)
       }
 
@@ -680,22 +682,7 @@ export default function Forum({
       $('.forum-note [data-toggle="tooltip"]').tooltip({ html: true })
     }
 
-    if (window.location.hash) {
-      handleRouteChange()
-    } else if (
-      forumViews?.length > 0 &&
-      !selectedNoteId &&
-      !selectedInvitationId &&
-      !(query.filter || query.search || query.sort || query.nesting)
-    ) {
-      setTimeout(() => {
-        const tab = forumViews[0]
-        const newActiveTab = document.querySelector(`.filter-tabs li[data-id="${tab.id}"] a`)
-        if (newActiveTab) {
-          newActiveTab.click()
-        }
-      }, 200)
-    }
+    handleRouteChange()
 
     window.onhashchange = handleRouteChange
 
