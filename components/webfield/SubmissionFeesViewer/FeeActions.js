@@ -243,6 +243,7 @@ export const FeeActionModal = ({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             autoSize={{ minRows: 3 }}
+            maxLength={5000}
           />
         </Flex>
       </Flex>
