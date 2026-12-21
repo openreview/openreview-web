@@ -52,11 +52,12 @@ export const FeeActionModal = ({
 }) => {
   const [comment, setComment] = useState('')
   const [newAmount, setNewAmount] = useState(null)
-  const [newExpirationDate, setNewExpirationDate] = useState(null)
+  const [newDate, setNewDate] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
 
   const newAmountInCents = newAmount === null ? null : Math.round(newAmount * 100)
-  const earliestExpirationDate = Math.max(Date.now(), fee.expdate)
+  const hasExpirationDate = Boolean(fee.expdate)
+  const earliestNewDate = Math.max(Date.now(), hasExpirationDate ? fee.expdate : fee.duedate)
   const summaryItems = [
     {
       key: 'submission',
@@ -74,7 +75,7 @@ export const FeeActionModal = ({
   let title
   let okText
   let fields = null
-  let isReady = comment.trim().length > 0
+  let canSubmit = comment.trim().length > 0
   switch (action) {
     case 'waive':
       title = `Waive the Fee of Submission ${fee.number}`
@@ -101,7 +102,7 @@ export const FeeActionModal = ({
         newAmountInCents === null
           ? 'Change Amount'
           : `Change Amount to ${formatAmount(newAmountInCents)}`
-      isReady = isReady && newAmountInCents !== null
+      canSubmit = canSubmit && newAmountInCents !== null
       fields = (
         <Flex vertical gap={4}>
           <Text strong>New amount</Text>
@@ -118,19 +119,27 @@ export const FeeActionModal = ({
       )
       break
     case 'changeExpirationDate':
-      title = `Extend the Due/Exp Date of Submission ${fee.number}`
+      title = `Extend the ${hasExpirationDate ? 'Due/Exp Date' : 'Due Date'} of Submission ${fee.number}`
       okText = 'Extend Date'
-      isReady = isReady && newExpirationDate > earliestExpirationDate
-      summaryItems.push(
-        { key: 'duedate', label: 'Due date', children: <DateTime date={fee.duedate} /> },
-        { key: 'expdate', label: 'Expiration date', children: <DateTime date={fee.expdate} /> }
-      )
+      canSubmit = canSubmit && newDate > earliestNewDate
+      summaryItems.push({
+        key: 'duedate',
+        label: 'Due date',
+        children: <DateTime date={fee.duedate} />,
+      })
+      if (hasExpirationDate) {
+        summaryItems.push({
+          key: 'expdate',
+          label: 'Expiration date',
+          children: <DateTime date={fee.expdate} />,
+        })
+      }
       fields = (
         <Flex vertical gap={4}>
-          <Text strong>New due/exp date</Text>
+          <Text strong>{hasExpirationDate ? 'New due/exp date' : 'New due date'}</Text>
           <DatetimePicker
-            onChange={setNewExpirationDate}
-            disabledDate={(current) => current.isBefore(dayjs(earliestExpirationDate), 'day')}
+            onChange={setNewDate}
+            disabledDate={(current) => current.isBefore(dayjs(earliestNewDate), 'day')}
             autoFocus={false}
           />
         </Flex>
@@ -196,14 +205,14 @@ export const FeeActionModal = ({
             readers: [profileId],
             writers: [profileId],
             content: { comment: { value: commentValue } },
-            invitation: {
-              id: fee.invitationId,
-              duedate: newExpirationDate,
-              expdate: newExpirationDate,
-            },
+            invitation: hasExpirationDate
+              ? { id: fee.invitationId, duedate: newDate, expdate: newDate }
+              : { id: fee.invitationId, duedate: newDate },
           })
           promptMessage(
-            `The due and expiration dates of submission ${fee.number} are extended to ${formatDateTime(newExpirationDate, dateTimeOption)}.`
+            hasExpirationDate
+              ? `The due and expiration dates of submission ${fee.number} are extended to ${formatDateTime(newDate, dateTimeOption)}.`
+              : `The due date of submission ${fee.number} is extended to ${formatDateTime(newDate, dateTimeOption)}.`
           )
           break
         default:
@@ -222,7 +231,7 @@ export const FeeActionModal = ({
       open={true}
       okText={okText}
       okButtonProps={{
-        disabled: !isReady,
+        disabled: !canSubmit,
         danger: action === 'refund',
         iconPlacement: 'end',
         loading: isSaving ? { icon: <LoadingIcon /> } : false,

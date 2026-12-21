@@ -694,6 +694,8 @@ const SubmissionFeesViewer = () => {
   if (!fees) return <LoadingSpinner />
 
   const { duedate, expdate } = invitation.edit.invitation
+  const hasDuedate = typeof duedate === 'number'
+  const hasExpdate = typeof expdate === 'number'
   const hasTransactions = fees.some((p) => p.transactions.length)
   const hasDetails = (fee) =>
     fee.transactions.length > 0 ||
@@ -726,17 +728,20 @@ const SubmissionFeesViewer = () => {
         instructions={header?.instructions}
       />
       <Flex vertical gap="large">
-        {duedate && (
+        {(hasDuedate || hasExpdate) && (
           <Flex wrap gap="large">
-            <Text>
-              <CalendarOutlined /> Due Date: {formatDateTime(duedate, dateTimeOption)}{' '}
-              <Text type="secondary">({dayjs(duedate).fromNow()})</Text>
-            </Text>
-
-            <Text>
-              <LockOutlined /> Exp Date: {formatDateTime(expdate, dateTimeOption)}{' '}
-              <Text type="secondary">({dayjs(expdate).fromNow()})</Text>
-            </Text>
+            {hasDuedate && (
+              <Text>
+                <CalendarOutlined /> Due Date: {formatDateTime(duedate, dateTimeOption)}{' '}
+                <Text type="secondary">({dayjs(duedate).fromNow()})</Text>
+              </Text>
+            )}
+            {hasExpdate && (
+              <Text>
+                <LockOutlined /> Exp Date: {formatDateTime(expdate, dateTimeOption)}{' '}
+                <Text type="secondary">({dayjs(expdate).fromNow()})</Text>
+              </Text>
+            )}
           </Flex>
         )}
         {canReadTransactions && <IncomeOverview fees={fees} />}
