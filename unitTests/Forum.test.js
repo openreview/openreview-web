@@ -400,6 +400,121 @@ describe('Forum', () => {
     })
   })
 
+  test('open the first tab when the tab in the url does not exist', async () => {
+    window.history.replaceState(null, '', '/forum?id=paper2Id#invalid-tab')
+    const forumNote = {
+      id: 'paper2Id',
+      forum: 'paper2Id',
+      invitations: ['CVPR.cc/2027/Conference/-/Submission'],
+      signatures: ['CVPR.cc/2027/Conference/Submission2/Authors'],
+      readers: ['CVPR.cc/2027/Conference'],
+      details: {},
+    }
+    const replyForumViews = [
+      {
+        id: 'discussion',
+        label: 'Discussion',
+        layout: 'default',
+        filter: `-invitations:${chatId}`,
+      },
+      {
+        id: 'committee-chat',
+        label: 'Committee Members Chat',
+        layout: 'chat',
+        filter: `invitations:${chatId},${reviewId}`,
+        expandedInvitations: [chatId],
+      },
+    ]
+    const chatInvitation = {
+      id: chatId,
+      edit: {
+        note: {
+          replyto: { param: { withForum: 'paper2Id' } },
+          readers: ['CVPR.cc/2027/Conference'],
+        },
+      },
+      details: { writable: true },
+    }
+    api.getAll = jest.fn(() =>
+      Promise.resolve([{ ...forumNote, details: { invitation: { replyForumViews } } }])
+    )
+    api.get = jest.fn((path, param) => {
+      switch (path) {
+        case '/invitations':
+          return Promise.resolve({
+            invitations: param.type === 'note' ? [chatInvitation] : [],
+          })
+        default:
+          return null
+      }
+    })
+
+    render(<Forum forumNote={forumNote} query={{}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Discussion').closest('li')).toHaveClass('active')
+    })
+    expect(window.location.hash).toBe('#discussion')
+  })
+
+  test('open the first tab when the tab in the url is an expired chat', async () => {
+    window.history.replaceState(null, '', '/forum?id=paper2Id#committee-chat')
+    const forumNote = {
+      id: 'paper2Id',
+      forum: 'paper2Id',
+      invitations: ['CVPR.cc/2027/Conference/-/Submission'],
+      signatures: ['CVPR.cc/2027/Conference/Submission2/Authors'],
+      readers: ['CVPR.cc/2027/Conference'],
+      details: {},
+    }
+    const replyForumViews = [
+      {
+        id: 'discussion',
+        label: 'Discussion',
+        layout: 'default',
+        filter: `-invitations:${chatId}`,
+      },
+      {
+        id: 'committee-chat',
+        label: 'Committee Members Chat',
+        layout: 'chat',
+        filter: `invitations:${chatId},${reviewId}`,
+        expandedInvitations: [chatId],
+      },
+    ]
+    const chatInvitation = {
+      id: chatId,
+      expdate: Date.now() - 1000,
+      edit: {
+        note: {
+          replyto: { param: { withForum: 'paper2Id' } },
+          readers: ['CVPR.cc/2027/Conference'],
+        },
+      },
+      details: { writable: true },
+    }
+    api.getAll = jest.fn(() =>
+      Promise.resolve([{ ...forumNote, details: { invitation: { replyForumViews } } }])
+    )
+    api.get = jest.fn((path, param) => {
+      switch (path) {
+        case '/invitations':
+          return Promise.resolve({
+            invitations: param.type === 'note' ? [chatInvitation] : [],
+          })
+        default:
+          return null
+      }
+    })
+
+    render(<Forum forumNote={forumNote} query={{}} />)
+
+    await waitFor(() => {
+      expect(screen.getByText('Discussion').closest('li')).toHaveClass('active')
+    })
+    expect(window.location.hash).toBe('#discussion')
+  })
+
   test('open no tab when the url has a search', async () => {
     const forumNote = {
       id: 'paper2Id',

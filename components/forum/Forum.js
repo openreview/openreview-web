@@ -630,7 +630,9 @@ export default function Forum({
 
     const handleRouteChange = (hashChangeEvent) => {
       const [_, hashTabId] = (window.location.hash || '').split('#')
-      const tabId = hashTabId || defaultTabId
+      const hashTab = findForumView(forumViews, hashTabId)
+      const tabId =
+        hashTab && canOpenTab(hashTab, parentNote.replyInvitations) ? hashTabId : defaultTabId
       if (!tabId || !forumViews) return
 
       // The hash can be a link shared by another user or have the id of a view that was split into
