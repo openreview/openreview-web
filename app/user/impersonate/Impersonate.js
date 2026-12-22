@@ -1,6 +1,5 @@
 'use client'
 
-import { UserOutlined } from '@ant-design/icons'
 import { Button, Col, Divider, Flex, Input, Row, Typography } from 'antd'
 import { uniqBy } from 'lodash'
 import { useRouter } from 'next/navigation'
@@ -99,7 +98,6 @@ export default function Impersonate({ user }) {
         <Col xs={24} sm={18}>
           <Flex vertical gap="small">
             <Input
-              prefix={<UserOutlined />}
               placeholder="john@example.com, ~Jane_Doe1"
               status={error ? 'error' : undefined}
               value={userId}
