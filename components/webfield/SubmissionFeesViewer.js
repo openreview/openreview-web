@@ -50,7 +50,7 @@ import {
   formatAmount,
   paymentStatuses,
 } from './SubmissionFeesViewer/common'
-import { FeeActionModal, feeActions } from './SubmissionFeesViewer/FeeActions'
+import { feeActions } from './SubmissionFeesViewer/FeeActions'
 
 dayjs.extend(relativeTime)
 
@@ -885,8 +885,11 @@ const SubmissionFeesViewer = () => {
                   <Dropdown
                     trigger={['click']}
                     menu={{
-                      items: availableActions.map(({ key, label }) => ({ key, label })),
-                      onClick: ({ key }) => setFeeAction({ action: key, fee }),
+                      items: availableActions.map(({ key, label, ActionModal }) => ({
+                        key,
+                        label,
+                        onClick: () => setFeeAction({ ActionModal, fee }),
+                      })),
                     }}
                   >
                     <Button
@@ -956,8 +959,7 @@ const SubmissionFeesViewer = () => {
         </Modal>
       )}
       {feeAction && (
-        <FeeActionModal
-          action={feeAction.action}
+        <feeAction.ActionModal
           fee={feeAction.fee}
           metaInvitationId={getMetaInvitationId(invitation)}
           profileId={user?.profile?.id}
