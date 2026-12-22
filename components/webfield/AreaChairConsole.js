@@ -822,7 +822,7 @@ const AreaChairConsole = ({ appContext }) => {
   const headerInstructions = showEdgeBrowserUrl
     ? `${header?.instructions}<p><strong>${getSingularRoleName(
         prettyField(reviewerName)
-      )} Assignment Browser: </strong><a id="edge_browser_url" href="${edgeBrowserUrl}" target="_blank" rel="nofollow">Modify ${getSingularRoleName(
+      )} Assignment Browser: </strong><a href="${edgeBrowserUrl}" target="_blank" rel="nofollow">Modify ${getSingularRoleName(
         prettyField(reviewerName)
       )} Assignments</a></p>`
     : header?.instructions

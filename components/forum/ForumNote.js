@@ -283,9 +283,10 @@ function ForumMeta({ note }) {
           <Icon name="bookmark" />
           <a
             href="#"
-            data-target="#bibtex-modal"
-            data-toggle="modal"
-            data-bibtex={encodeURIComponent(note.content._bibtex.value)}
+            onClick={(e) => {
+              e.preventDefault()
+              showBibtexModal(note.content._bibtex.value)
+            }}
           >
             BibTeX
           </a>
