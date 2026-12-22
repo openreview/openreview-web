@@ -1464,7 +1464,7 @@ module.exports = (function () {
     })
 
     var $fieldValue = fieldValue
-      ? $('<span class="item hint existing-filename">(' + fieldValue + ')</span>')
+      ? $('<span>', { class: 'item hint existing-filename', text: '(' + fieldValue + ')' })
       : null
 
     return $('<div>', { class: 'row' }).append(
@@ -2220,13 +2220,14 @@ module.exports = (function () {
             text: 'Show Revisions',
           })
         : null
-    // Display modal showing full BibTeX reference. Click handler is definied in public/index.js
+    // Display modal showing full BibTeX reference
     var $bibtexLink =
       note.content._bibtex && params.withBibtexLink
-        ? $(
-            '<span class="item"><a href="#" data-target="#bibtex-modal" data-toggle="modal" data-bibtex="' +
-              encodeURIComponent(note.content._bibtex) +
-              '">Show Bibtex</a></span>'
+        ? $('<span>', { class: 'item' }).append(
+            $('<a>', { href: '#', text: 'Show Bibtex' }).on('click', function (e) {
+              e.preventDefault()
+              showBibtexModal(note.content._bibtex)
+            })
           )
         : null
 
@@ -4375,12 +4376,12 @@ module.exports = (function () {
     var href = urlPath + '?id=' + noteId + '&name=' + fieldName
     return (
       '<a href="' +
-      href +
+      _.escape(href) +
       '" class="attachment-download-link" title="Download ' +
-      prettyField(fieldName) +
+      _.escape(prettyField(fieldName)) +
       '" target="_blank">' +
       '<span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> &nbsp;' +
-      fileExtension +
+      _.escape(fileExtension) +
       '</a>'
     )
   }

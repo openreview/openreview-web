@@ -1,43 +1,41 @@
-/* globals $: false */
-
-import { useEffect, useState, useRef } from 'react'
-import BasicModal from './BasicModal'
+import { Button, Modal, Typography } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 
 const BibtexModal = () => {
+  const [open, setOpen] = useState(false)
   const [bibtexContent, setBibtexContent] = useState(null)
   const bibTexContentRef = useRef(null)
 
-  const handleBixtexContentClick = () => {
-    window.getSelection().selectAllChildren(bibTexContentRef.current)
-  }
-
   useEffect(() => {
-    $('#bibtex-modal').on('shown.bs.modal', (e) => {
-      setBibtexContent(decodeURIComponent(e.relatedTarget.dataset.bibtex))
-    })
-    return () => {
-      $('#bibtex-modal').off('shown.bs.modal')
+    window.showBibtexModal = (bibtex) => {
+      setBibtexContent(bibtex)
+      setOpen(true)
     }
   }, [])
 
   return (
-    <BasicModal
-      id="bibtex-modal"
+    <Modal
+      open={open}
       title="BibTeX Record"
-      cancelButtonText="Done"
-      primaryButtonText={null}
+      centered
+      zIndex={1080}
+      onCancel={() => setOpen(false)}
+      footer={<Button onClick={() => setOpen(false)}>Done</Button>}
+      mousePosition={{ x: 0, y: 0 }}
     >
-      <pre
-        ref={bibTexContentRef}
-        className="bibtex-content"
-        onClick={handleBixtexContentClick}
-      >
-        {bibtexContent}
-      </pre>
-      <em className="instructions">
-        Click anywhere on the box above to highlight complete record
-      </em>
-    </BasicModal>
+      <Typography>
+        <pre
+          ref={bibTexContentRef}
+          style={{ fontSize: '0.75rem' }}
+          onClick={() => window.getSelection().selectAllChildren(bibTexContentRef.current)}
+        >
+          {bibtexContent}
+        </pre>
+        <Typography.Text type="secondary" italic>
+          Click anywhere on the box above to highlight complete record
+        </Typography.Text>
+      </Typography>
+    </Modal>
   )
 }
 

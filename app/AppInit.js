@@ -3,18 +3,17 @@
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import { nanoid } from 'nanoid'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import BibtexModal from '../components/BibtexModal'
 import HumanVerificationModal from '../components/HumanVerificationModal'
 import usePrompt from '../hooks/usePrompt'
+import setupDOMPurify from '../lib/dompurify-config'
 import mathjaxConfig from '../lib/mathjax-config'
-import { allowedHtmlTags } from '../lib/utils'
 import MathjaxScript from './MathjaxScript'
 import StripeScript from './StripeScript'
 import TurnstileScript from './TurnstileScript'
 
 export default function AppInit() {
-  const [libarysLoaded, setLibrariesLoaded] = useState(false)
   const { notificationHolder, promptFunctions } = usePrompt()
 
   useEffect(() => {
@@ -29,17 +28,7 @@ export default function AppInit() {
     window._ = require('lodash')
     window.Handlebars = require('handlebars/runtime')
     window.marked = marked
-    DOMPurify.setConfig({ ALLOWED_TAGS: allowedHtmlTags })
-    DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-      if (node.tagName === 'A') {
-        node.setAttribute('target', '_blank')
-        node.setAttribute('rel', 'noopener noreferrer')
-      }
-
-      node.removeAttribute?.('style')
-      node.removeAttribute?.('action')
-      node.removeAttribute?.('formaction')
-    })
+    setupDOMPurify()
     window.DOMPurify = DOMPurify
     window.MathJax = mathjaxConfig
     window.nanoid = nanoid
@@ -56,8 +45,6 @@ export default function AppInit() {
 
     // Setup marked options and renderer overwrite
     window.view.setupMarked()
-
-    setLibrariesLoaded(true)
 
     // Set required constants for api call in view
     window.OR_API_URL = process.env.API_URL
@@ -105,7 +92,7 @@ export default function AppInit() {
       <TurnstileScript />
       {notificationHolder}
       <StripeScript />
-      {libarysLoaded && <BibtexModal />}
+      <BibtexModal />
       <HumanVerificationModal />
     </>
   )

@@ -35,10 +35,6 @@ export default function page() {
               reliability.
             </li>
             <li className="mb-2">
-              <strong>Open Access:</strong> Free access to papers for all, free paper
-              submissions. No fees.
-            </li>
-            <li className="mb-2">
               <strong>Open Discussion:</strong> Hosting of accepted papers, with their reviews,
               comments. Continued discussion forum associated with the paper post acceptance.
               Publication venue chairs/editors can control structure of review/comment forms,
