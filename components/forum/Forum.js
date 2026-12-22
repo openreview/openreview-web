@@ -615,36 +615,42 @@ export default function Forum({
   useEffect(() => {
     if (!parentNote) return
 
-    const selectedNote = replyNoteMap?.[selectedNoteId]
-    const firstTabWithSelectedNote =
-      selectedNote &&
-      forumViews?.find(
-        (view) =>
-          canOpenTab(view, parentNote.replyInvitations) &&
-          checkFiltersMatch(selectedNote, parseFilterQuery(view.filter))
-      )
-    const defaultTabId =
-      query?.filter || query?.search || query?.sort || query?.nesting
-        ? null
-        : (firstTabWithSelectedNote ?? forumViews?.[0])?.id
-
     const handleRouteChange = (hashChangeEvent) => {
-      const [_, hashTabId] = (window.location.hash || '').split('#')
-      const hashTab = findForumView(forumViews, hashTabId)
-      const tabId =
-        hashTab && canOpenTab(hashTab, parentNote.replyInvitations) ? hashTabId : defaultTabId
-      if (!tabId || !forumViews) return
+      const [_, tabId] = (window.location.hash || '').split('#')
+      if (!forumViews) return
 
       // The hash can be a link shared by another user or have the id of a view that was split into
       // one tab per invitation after a second chat became readable, so move it to its conversation
-      const tab = findForumView(forumViews, tabId)
-      if (!tab || !canOpenTab(tab, parentNote.replyInvitations)) return
+      let tab = findForumView(forumViews, tabId)
+
+      // Without a tab the user can open in the hash, the page opens a default tab
+      if (!tab || !canOpenTab(tab, parentNote.replyInvitations)) {
+        // The link to an anchor in a reply keeps the tab the user is on
+        if (appliedTabIdRef.current) return
+        // A url with its own filters shows the replies without a tab
+        if (query?.filter || query?.search || query?.sort || query?.nesting) return
+        // The default tab depends on the replies and the invitations, which are loaded together
+        if (!replyNoteMap) return
+
+        // A link to a reply opens the first tab that shows it, any other link the first tab
+        const openTabs = forumViews.filter((view) =>
+          canOpenTab(view, parentNote.replyInvitations)
+        )
+        const selectedNote = replyNoteMap[selectedNoteId]
+        tab =
+          (selectedNote &&
+            openTabs.find((view) =>
+              checkFiltersMatch(selectedNote, parseFilterQuery(view.filter, view.keywords))
+            )) ??
+          openTabs[0]
+        if (!tab) return
+      }
 
       if (!hashChangeEvent && tab.id === appliedTabIdRef.current) return
       // The applied view continues in its new tab, keeping the filters the user selected
       const isSameConversation = tab.id !== tabId && appliedTabIdRef.current === tabId
       appliedTabIdRef.current = tab.id
-      if (tab.id !== hashTabId) {
+      if (tab.id !== tabId) {
         window.history.replaceState(window.history.state, '', `#${tab.id}`)
       }
 
