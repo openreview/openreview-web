@@ -8,10 +8,12 @@ import PaginationLinks from '../../components/PaginationLinks'
 import api from '../../lib/api-client'
 
 const pageSize = 25
+const chunkSize = 1000
 
 export default function Messages({ query, statusOptionValues }) {
   const [currentPage, setCurrentPage] = useState(1)
   const [allMessages, setAllMessages] = useState(null)
+  const [hasMoreMessages, setHasMoreMessages] = useState(false)
   const [error, setError] = useState(null)
 
   const count = allMessages?.length
@@ -20,7 +22,7 @@ export default function Messages({ query, statusOptionValues }) {
     : []
   const lastMessageId = allMessages?.[allMessages.length - 1]?.id
   const shouldLoadMore =
-    allMessages?.length >= 1000 && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
+    hasMoreMessages && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
 
   const loadMessages = async (after) => {
     let validStatus
@@ -45,10 +47,12 @@ export default function Messages({ query, statusOptionValues }) {
       } else {
         setAllMessages(apiRes.messages || [])
       }
+      setHasMoreMessages(apiRes.messages?.length === chunkSize)
       setError(null)
     } catch (apiError) {
       setError(apiError)
       setAllMessages([])
+      setHasMoreMessages(false)
     }
   }
 

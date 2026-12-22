@@ -97,7 +97,9 @@ export default function NotificationsTable({
 }) {
   const [currentPage, setCurrentPage] = useState(1)
   const [allMessages, setAllMessages] = useState(null)
+  const [hasMoreMessages, setHasMoreMessages] = useState(false)
   const pageSize = 25
+  const chunkSize = 1000
 
   const count = allMessages?.length
   const messages = allMessages?.length
@@ -105,7 +107,7 @@ export default function NotificationsTable({
     : null
   const lastMessageId = allMessages?.[allMessages.length - 1]?.id
   const shouldLoadMore =
-    allMessages?.length >= 1000 && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
+    hasMoreMessages && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
 
   const headingContent = (
     <>
@@ -124,30 +126,36 @@ export default function NotificationsTable({
   )
 
   const getMessages = async (after) => {
-    const result = await api.get('/messages', {
-      to: toEmail,
-      after,
-    })
-    if (after) {
-      setAllMessages((existingMessages) =>
-        existingMessages?.[existingMessages.length - 1]?.id === after
-          ? existingMessages.concat(result.messages || [])
-          : existingMessages
-      )
-    } else {
-      setAllMessages(result.messages || [])
+    try {
+      const result = await api.get('/messages', {
+        to: toEmail,
+        after,
+      })
+      if (after) {
+        setAllMessages((existingMessages) =>
+          existingMessages?.[existingMessages.length - 1]?.id === after
+            ? existingMessages.concat(result.messages || [])
+            : existingMessages
+        )
+      } else {
+        setAllMessages(result.messages || [])
+      }
+      setHasMoreMessages(result.messages?.length === chunkSize)
+    } catch (apiError) {
+      promptError(apiError.message)
     }
   }
 
   useEffect(() => {
     if (!toEmail) return
     setAllMessages([])
+    setHasMoreMessages(false)
     getMessages()
   }, [toEmail])
 
   useEffect(() => {
     if (shouldLoadMore) getMessages(lastMessageId)
-  }, [shouldLoadMore, lastMessageId])
+  }, [shouldLoadMore, lastMessageId, currentPage])
 
   if (!allMessages)
     return (
