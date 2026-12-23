@@ -1,0 +1,61 @@
+@use 'sass:color';
+@use '../../styles/utils/constants';
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
+.checkbox {
+  margin-top: 3px;
+}
+
+.settledRow {
+  background-color: #eee;
+  padding: 0.25rem 0.5rem;
+  margin: 0 -0.5rem;
+}
+
+// paper, payment and payment progress lines of a row
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: bold;
+  line-height: 1.375rem;
+}
+
+.dueDate {
+  font-size: 0.75rem;
+  color: constants.$orRed;
+
+  &.warning,
+  &.expired {
+    padding: 0 4px;
+  }
+  &.warning {
+    background-color: constants.$sandyBrown;
+    border: 1px solid color.adjust(constants.$sandyBrown, $lightness: -5%);
+  }
+  &.expired {
+    background-color: constants.$alertRed;
+    border: 1px solid color.adjust(constants.$alertRed, $lightness: -5%);
+  }
+}
+
+.settledDate {
+  font-size: 0.75rem;
+  color: constants.$darkBlue;
+}
+
+.invitation {
+  color: constants.$subtleGray;
+}
