@@ -4,7 +4,7 @@ import api from '../../../lib/api-client'
 import BasicModal from '../../BasicModal'
 import WebFieldContext from '../../WebFieldContext'
 import BaseMenuBar from '../BaseMenuBar'
-import { pluralizeString, prettyField } from '../../../lib/utils'
+import { isValidEmail, pluralizeString, prettyField } from '../../../lib/utils'
 
 const MessageReviewersModal = ({
   tableRowsDisplayed: tableRows,
@@ -18,12 +18,19 @@ const MessageReviewersModal = ({
   const [error, setError] = useState(null)
   const [subject, setSubject] = useState(`${shortPhrase} Reminder`)
   const [message, setMessage] = useState(null)
+  const [replyTo, setReplyTo] = useState(emailReplyTo ?? '')
   const primaryButtonText = currentStep === 1 ? 'Next' : 'Confirm & Send Messages'
   const [recipientsInfo, setRecipientsInfo] = useState([])
   const totalMessagesCount = recipientsInfo.length
+  const cleanReplyTo = replyTo.trim()
 
   const handlePrimaryButtonClick = async () => {
     if (currentStep === 1) {
+      if (cleanReplyTo && !isValidEmail(cleanReplyTo)) {
+        setError('Reply to email is invalid.')
+        return
+      }
+      setError(null)
       setCurrentStep(2)
       return
     }
@@ -36,7 +43,7 @@ const MessageReviewersModal = ({
         subject,
         message,
         parentGroup: messageParentGroup,
-        replyTo: emailReplyTo,
+        ...(cleanReplyTo && { replyTo: cleanReplyTo }),
       })
       $('#message-reviewers').modal('hide')
       promptMessage(`Successfully sent ${totalMessagesCount} emails`)
@@ -114,6 +121,18 @@ const MessageReviewersModal = ({
               value={subject}
               required
               onChange={(e) => setSubject(e.target.value)}
+            />
+            <label htmlFor="replyto">Reply To</label>
+            <p className="hint">
+              Replies from recipients will be sent to this address, and recipients will see it.
+              Enter your own email address to receive their replies directly.
+            </p>
+            <input
+              type="text"
+              name="replyto"
+              className="form-control"
+              value={replyTo}
+              onChange={(e) => setReplyTo(e.target.value)}
             />
             <label htmlFor="message">Email Body</label>
             <textarea
