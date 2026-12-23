@@ -190,7 +190,7 @@ export async function generateMetadata({ searchParams }) {
       if (authors.length) {
         metaData.other.citation_author = []
         authors.forEach((author) => {
-          metaData.other.citation_author.push(author)
+          metaData.other.citation_author.push(author.fullname ?? author)
         })
       }
 
