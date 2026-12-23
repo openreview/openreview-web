@@ -88,7 +88,7 @@ const FeeModal = ({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             autoSize={{ minRows: 3 }}
-            maxLength={5000}
+            maxLength={500}
           />
         </Flex>
       </Flex>
