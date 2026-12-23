@@ -1,14 +1,20 @@
+'use client'
+
+import { Typography } from 'antd'
 import CommonLayout from '../../CommonLayout'
+
+const { Title, Paragraph } = Typography
 
 export default function Layout({ children }) {
   return (
     <CommonLayout>
-      <div className="col-sm-12 col-md-8 col-lg-6 col-md-offset-2 col-lg-offset-3">
-        <h1>Impersonate User</h1>
-
-        <p className="text-muted mb-4">
+      <div style={{ maxWidth: 600, margin: '0 auto', paddingInline: 15 }}>
+        <Title level={2} style={{ marginTop: 0 }}>
+          Impersonate User
+        </Title>
+        <Paragraph type="secondary">
           Enter the user&apos;s email address or username below.
-        </p>
+        </Paragraph>
         {children}
       </div>
     </CommonLayout>
