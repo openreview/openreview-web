@@ -1,14 +1,11 @@
-/* globals DOMPurify, marked: false */
-
-import { useEffect, useState } from 'react'
 import { upperFirst } from 'lodash'
-import Table from '../../components/Table'
-import api from '../../lib/api-client'
-import { formatDateTime, prettyId } from '../../lib/utils'
+import { useEffect, useState } from 'react'
 import Collapse from '../../components/Collapse'
 import LoadingSpinner from '../../components/LoadingSpinner'
 import PaginationLinks from '../../components/PaginationLinks'
-import useUser from '../../hooks/useUser'
+import Table from '../../components/Table'
+import api from '../../lib/api-client'
+import { formatDateTime, prettyId } from '../../lib/utils'
 
 function MessageRow({ message, markViewed }) {
   const [localMessage, setLocalMessage] = useState(message)
@@ -100,12 +97,17 @@ export default function NotificationsTable({
 }) {
   const [currentPage, setCurrentPage] = useState(1)
   const [allMessages, setAllMessages] = useState(null)
+  const [hasMoreMessages, setHasMoreMessages] = useState(false)
   const pageSize = 25
+  const chunkSize = 1000
 
   const count = allMessages?.length
   const messages = allMessages?.length
     ? allMessages.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : null
+  const lastMessageId = allMessages?.[allMessages.length - 1]?.id
+  const shouldLoadMore =
+    hasMoreMessages && currentPage >= Math.ceil(allMessages.length / pageSize) - 5
 
   const headingContent = (
     <>
@@ -124,26 +126,36 @@ export default function NotificationsTable({
   )
 
   const getMessages = async (after) => {
-    const result = await api.get('/messages', {
-      to: toEmail,
-      after,
-    })
-    setAllMessages((existingMessages) => existingMessages.concat(result.messages || []))
+    try {
+      const result = await api.get('/messages', {
+        to: toEmail,
+        after,
+      })
+      if (after) {
+        setAllMessages((existingMessages) =>
+          existingMessages?.[existingMessages.length - 1]?.id === after
+            ? existingMessages.concat(result.messages || [])
+            : existingMessages
+        )
+      } else {
+        setAllMessages(result.messages || [])
+      }
+      setHasMoreMessages(result.messages?.length === chunkSize)
+    } catch (apiError) {
+      promptError(apiError.message)
+    }
   }
 
   useEffect(() => {
     if (!toEmail) return
     setAllMessages([])
+    setHasMoreMessages(false)
     getMessages()
   }, [toEmail])
 
   useEffect(() => {
-    if (!allMessages?.length || allMessages.length < 1000) return
-    const availablePages = Math.ceil(allMessages.length / pageSize)
-    if (currentPage >= availablePages - 5) {
-      getMessages(allMessages[allMessages.length - 1].id)
-    }
-  }, [currentPage])
+    if (shouldLoadMore) getMessages(lastMessageId)
+  }, [shouldLoadMore, lastMessageId, currentPage])
 
   if (!allMessages)
     return (
