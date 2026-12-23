@@ -10,7 +10,6 @@ import usePrompt from '../hooks/usePrompt'
 import setupDOMPurify from '../lib/dompurify-config'
 import mathjaxConfig from '../lib/mathjax-config'
 import MathjaxScript from './MathjaxScript'
-import StripeScript from './StripeScript'
 import TurnstileScript from './TurnstileScript'
 
 export default function AppInit() {
@@ -91,7 +90,6 @@ export default function AppInit() {
       <MathjaxScript />
       <TurnstileScript />
       {notificationHolder}
-      <StripeScript />
       <BibtexModal />
       <HumanVerificationModal />
     </>

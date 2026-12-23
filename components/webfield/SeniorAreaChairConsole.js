@@ -94,7 +94,7 @@ const SeniorAreaChairConsole = ({ appContext }) => {
               if (!noteNumbers.length) return []
               const noteNumberChunks = chunk(
                 noteNumbers.sort((a, b) => a - b),
-                50
+                500
               )
               return Promise.all(
                 noteNumberChunks.map((noteNumbersInChunk) =>

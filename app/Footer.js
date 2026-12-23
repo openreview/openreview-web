@@ -21,9 +21,9 @@ export default function Footer() {
                   >
                     News
                   </Link>
-                  <Link href="/donate">
+                  {/* <Link href="/donate">
                     <strong>Donate</strong>
-                  </Link>
+                  </Link> */}
                 </div>
               </Col>
               <Col xs={{ flex: 'none' }} md={6}>
@@ -47,8 +47,11 @@ export default function Footer() {
               </Col>
               <Col xs={{ flex: 'none' }} md={6}>
                 <div className={styles.linkGroup}>
-                  <Link href="/legal/terms">Terms of Use</Link>
-                  <Link href="/legal/privacy">Privacy Policy</Link>
+                  <span>
+                    <Link href="/legal/terms">Terms</Link>
+                    {' / '}
+                    <Link href="/legal/privacy">Privacy</Link>
+                  </span>
                   <Link href="/legal/payments">Payments</Link>
                 </div>
               </Col>

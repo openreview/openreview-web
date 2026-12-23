@@ -9,6 +9,7 @@ import api from '../../lib/api-client'
 import { getSignatureColors, getReplySnippet } from '../../lib/forum-utils'
 import { prettyId, prettyInvitationId, prettyList } from '../../lib/utils'
 import Dropdown from '../Dropdown'
+import Markdown from '../EditorComponents/Markdown'
 import Icon from '../Icon'
 
 import styles from '../../styles/components/ChatEditorForm.module.scss'
@@ -227,7 +228,7 @@ export default function ChatEditorForm({
           </a>
         )}
       </div>
-
+      <Markdown text={invitation.instructions} />
       <div className="form-group">
         {showMessagePreview ? (
           <div
