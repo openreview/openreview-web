@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { checkGroupMatch } from '../../lib/forum-utils'
+import { canOpenTab } from '../../lib/forum-utils'
 
 export default function FilterTabs({
   forumId,
@@ -14,22 +14,9 @@ export default function FilterTabs({
   return (
     <ul className="nav nav-tabs filter-tabs">
       {forumViews.map((view) => {
-        // Tab should only be visible if the user has permission to post to the primary invitation,
-        // (which by convention is the first item in the expandedInvitations array)
-        const primaryInvitationId = view.expandedInvitations?.[0]
-        if (primaryInvitationId && !view.readOnly) {
-          const primaryInvitation = replyInvitations.find((inv) =>
-            checkGroupMatch(primaryInvitationId, inv.id)
-          )
-          if (
-            !primaryInvitation ||
-            (primaryInvitation.expdate && primaryInvitation.expdate < Date.now())
-          ) {
-            return null
-          }
-        }
+        if (!canOpenTab(view, replyInvitations)) return null
 
-        const newMessageCount = newMessageCounts[primaryInvitationId] ?? 0
+        const newMessageCount = newMessageCounts[view.expandedInvitations?.[0]] ?? 0
 
         return (
           <li

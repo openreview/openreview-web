@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Banner from '../../../components/Banner'
 import EdgeBrowser from '../../../components/browser/EdgeBrowser'
 import ErrorDisplay from '../../../components/ErrorDisplay'
 import LoadingSpinner from '../../../components/LoadingSpinner'
@@ -10,9 +11,9 @@ import {
   translateFieldSpec,
   translateSignatures,
 } from '../../../lib/edge-utils'
+import { prettyId } from '../../../lib/utils'
 import CommonLayout from '../../CommonLayout'
-import Banner from '../../../components/Banner'
-import EdgeBrowserHeader from '../../../components/browser/EdgeBrowserHeader'
+
 import styles from './Browse.module.scss'
 
 export default function Browse({
@@ -152,10 +153,15 @@ export default function Browse({
   if (error) return <ErrorDisplay message={error} />
   if (!invitations) return <LoadingSpinner />
 
+  const traverseInvitation = traverseInvitations[0]
+  const title = `${prettyId(traverseInvitation.id)}${
+    traverseInvitation.query.label ? ` – ${traverseInvitation.query.label}` : ''
+  }`
+
   return (
     <CommonLayout banner={<Banner>{banner}</Banner>} fullWidth minimalFooter>
       <div className={styles.browse}>
-        <EdgeBrowserHeader invitation={traverseInvitations[0]} />
+        <h3 style={{ textAlign: 'center', marginTop: 0 }}>{title}</h3>
         <EdgeBrowser
           version={version}
           startInvitation={invitations.startInvitation}

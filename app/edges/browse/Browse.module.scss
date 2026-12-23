@@ -285,59 +285,6 @@ $conflictAssignedColor: #e9d7c7;
       }
     }
 
-    .explore-header {
-      h1 {
-        margin-top: 0;
-        margin-bottom: 0;
-        padding-bottom: 1.25rem;
-        font-size: 1.625rem;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-
-        .edit-matching-name {
-          font-size: 0.75rem;
-          padding-left: 0.75rem;
-          font-weight: normal;
-        }
-      }
-
-      #matching-title-edit {
-        input {
-          background: transparent;
-          border-radius: 0;
-          font-size: 36px;
-          padding: 1px 10px;
-          height: auto;
-          box-shadow: none;
-          border: 0;
-          font-weight: 500;
-          text-shadow: 0 1px 0px #fff;
-          line-height: normal;
-        }
-        a {
-          padding-left: 10px;
-        }
-      }
-
-      p {
-        margin-bottom: 0;
-      }
-
-      .filter-links {
-        text-align: right;
-        margin-top: 5px;
-
-        a.btn {
-          margin-right: 5px;
-        }
-      }
-
-      .btn-primary {
-        margin-left: 5px;
-      }
-    }
-
     .explore-interface {
       overflow: auto;
       white-space: nowrap;
@@ -728,17 +675,6 @@ $conflictAssignedColor: #e9d7c7;
         margin: 0;
         & > div {
           background-color: constants.$orRed;
-        }
-      }
-    }
-
-    #assignment-parameters-modal {
-      .modal-body {
-        h4 {
-          margin-top: 0;
-        }
-        p {
-          margin-bottom: 20px;
         }
       }
     }

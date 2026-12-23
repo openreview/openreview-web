@@ -28,6 +28,7 @@
     "promptLogin": "readonly",
     "promptRefresh": "readonly",
     "clearMessage": "readonly",
-    "$": "readonly"
+    "$": "readonly",
+    "showBibtexModal": "readonly"
   }
 }

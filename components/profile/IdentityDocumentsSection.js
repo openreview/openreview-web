@@ -267,33 +267,14 @@ export const IdentityDocumentActions = ({
   )
 }
 
-export const IdentityDocumentsSection = ({
-  profileId,
-  profileDocuments,
-  isProfileActivatable,
-  loadIdentityDocuments,
-  onDeleteAll,
-  onActivateWithIdCheck,
-}) => {
+export const IdentityDocumentsSection = ({ profileDocuments, loadIdentityDocuments }) => {
   const identityDocuments = profileDocuments?.filter(
     (document) => document.type !== 'parentalConsent'
   )
-
   return (
-    <div>
-      <ProfileDocumentsPreview
-        profileDocuments={identityDocuments}
-        loadIdentityDocuments={loadIdentityDocuments}
-      />
-      <Flex wrap gap="small" style={{ marginTop: '.25rem' }}>
-        <IdentityDocumentActions
-          profileId={profileId}
-          identityDocuments={identityDocuments}
-          isProfileActivatable={isProfileActivatable}
-          onDeleteAll={onDeleteAll}
-          onActivateWithIdCheck={onActivateWithIdCheck}
-        />
-      </Flex>
-    </div>
+    <ProfileDocumentsPreview
+      profileDocuments={identityDocuments}
+      loadIdentityDocuments={loadIdentityDocuments}
+    />
   )
 }

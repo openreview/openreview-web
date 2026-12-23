@@ -77,7 +77,7 @@ test('view forum bibtex', async (t) => {
     .navigateTo(`http://localhost:${process.env.NEXT_PORT}/forum?id=${forumId}`)
     .wait(1500)
     .click(Selector('a').withText('BibTeX'))
-    .expect(Selector('#bibtex-modal.in').exists)
+    .expect(Selector('.ant-modal-title').withText('BibTeX Record').visible)
     .ok()
 })
 

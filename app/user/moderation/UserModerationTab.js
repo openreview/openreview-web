@@ -27,7 +27,11 @@ import Icon from '../../../components/Icon'
 import LoadingSpinner from '../../../components/LoadingSpinner'
 import ProfilePreviewModal from '../../../components/profile/ProfilePreviewModal'
 import api from '../../../lib/api-client'
-import { acceptProfile, rejectProfile } from '../../../lib/profile-moderation'
+import {
+  acceptProfile,
+  deleteProfileTag,
+  rejectProfile,
+} from '../../../lib/profile-moderation'
 import { formatProfileData } from '../../../lib/profiles'
 import {
   formatDateTime,
@@ -206,15 +210,7 @@ const BlockModal = ({
       const existingBlockTag = blockTagResult?.tags?.[0]
 
       if (existingBlockTag) {
-        await api.post('/tags', {
-          id: existingBlockTag.id,
-          ddate: Date.now(),
-          profile: existingBlockTag.profile,
-          label: existingBlockTag.label,
-          readers: existingBlockTag.readers,
-          signature: existingBlockTag.signature,
-          invitation: existingBlockTag.invitation,
-        })
+        await deleteProfileTag(existingBlockTag)
       }
 
       await api.post('/profile/moderate', {
@@ -419,11 +415,9 @@ const UserModerationQueue = ({
       if (showSuccessMessage) {
         promptMessage(`${prettyId(profileId)} is now active`)
       }
-      return true
     } catch (error) {
       promptError(error.message)
       setIdsLoading((p) => p.filter((q) => q !== profileId))
-      return false
     }
   }
 

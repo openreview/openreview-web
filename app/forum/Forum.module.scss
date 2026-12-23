@@ -591,15 +591,6 @@ $gray3: rgba(0, 0, 0, 0.05);
       }
     }
 
-    #bibtex-modal {
-      pre.bibtex-content {
-        font-size: 0.75rem;
-      }
-      em.instructions {
-        color: constants.$subtleGray;
-      }
-    }
-
     #confirm-delete-modal {
       .note-editor h5 {
         width: 140px;
