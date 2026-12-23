@@ -40,7 +40,6 @@ const waitForJobs = (noteId, superUserToken, count = 1) =>
     }, 500)
   })
 
-// the API only accepts a file uploaded by the same user for the same invitation and field
 const uploadPdf = async (invitationId, userToken) => {
   const data = new FormData()
   data.set('invitationId', invitationId)
