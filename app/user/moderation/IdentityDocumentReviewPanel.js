@@ -102,6 +102,7 @@ const IdentityDocumentReviewPanel = ({
   const [profileTags, setProfileTags] = useState(null)
   const [profileDocuments, setProfileDocuments] = useState(null)
   const [selectedInvitationId, setSelectedInvitationId] = useState(null)
+  const [isRejected, setIsRejected] = useState(false)
   const [error, setError] = useState(null)
 
   const selectedInvitation = profileAssertionInvitations.find(
@@ -199,6 +200,7 @@ const IdentityDocumentReviewPanel = ({
   const handleReject = async (rejectionMessage, labels) => {
     try {
       await rejectProfile(profile.id, rejectionMessage, labels)
+      setIsRejected(true)
       await loadProfile()
       reloadProfileList?.()
     } catch (apiError) {
@@ -333,7 +335,7 @@ const IdentityDocumentReviewPanel = ({
             </ProfileViewSection>
           )}
 
-          {isProfileActivatable && profile && (
+          {isProfileActivatable && !isRejected && profile && (
             <ModerationActions
               key={profileId}
               profile={profile}

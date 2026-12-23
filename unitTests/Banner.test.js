@@ -20,7 +20,7 @@ describe('Banner', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toHaveClass('ant-alert-banner', 'ant-alert-info')
     expect(alert).toHaveTextContent('Open Peer Review. Open Publishing. Open Access.')
-    expect(screen.getByRole('link', { name: 'Donate' })).toHaveAttribute('href', '/donate')
+    // expect(screen.getByRole('link', { name: 'Donate' })).toHaveAttribute('href', '/donate')
     expect(screen.queryByText(/test sandbox/)).not.toBeInTheDocument()
   })
 
@@ -31,7 +31,7 @@ describe('Banner', () => {
     const alert = screen.getByRole('alert')
     expect(alert).toHaveClass('ant-alert-banner', 'ant-alert-info')
     expect(alert).toHaveTextContent('Open Peer Review. Open Publishing. Open Access.')
-    expect(screen.getByRole('link', { name: 'Donate' })).toHaveAttribute('href', '/donate')
+    // expect(screen.getByRole('link', { name: 'Donate' })).toHaveAttribute('href', '/donate')
     expect(screen.queryByText(/test sandbox/)).not.toBeInTheDocument()
   })
 

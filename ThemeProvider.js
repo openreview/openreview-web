@@ -1,3 +1,5 @@
+'use client'
+
 import { AntdRegistry } from '@ant-design/nextjs-registry'
 import { ConfigProvider } from 'antd'
 
@@ -8,6 +10,8 @@ const orRedLight = '#ee8a83'
 const alertRed = '#f2dede'
 const subtleGray = '#616161'
 const backgroundGray = '#dddddd'
+const sandyBrown = '#efece3'
+const darkBlue = '#2c3a4a'
 
 const theme = {
   token: {
@@ -17,7 +21,7 @@ const theme = {
   },
   components: {
     Tabs: {
-      cardBg: '#efece3',
+      cardBg: sandyBrown,
       cardGutter: 5,
       itemColor: primaryColor,
       itemActiveColor: primaryColor,
@@ -50,7 +54,7 @@ const theme = {
     Input: {
       colorBorder: primaryColor,
       hoverBorderColor: '#4f7a8a',
-      activeBorderColor: '#3e6775',
+      activeBorderColor: primaryColor,
       colorBgContainer: '#fffaf4',
       lineWidth: 2,
       colorTextPlaceholder: '#999',
@@ -60,7 +64,7 @@ const theme = {
     InputNumber: {
       colorBorder: primaryColor,
       hoverBorderColor: '#4f7a8a',
-      activeBorderColor: '#3e6775',
+      activeBorderColor: primaryColor,
       colorBgContainer: '#fffaf4',
       lineWidth: 2,
       colorTextPlaceholder: '#999',
@@ -98,18 +102,18 @@ const theme = {
       bodyBg: backgroundWhite,
     },
     Pagination: {
-      itemBg: '#efece3',
+      itemBg: sandyBrown,
       itemActiveBg: primaryColor,
       itemActiveColor: backgroundWhite,
-      colorPrimary: '#efece3',
-      colorPrimaryHover: '#efece3',
+      colorPrimary: sandyBrown,
+      colorPrimaryHover: sandyBrown,
     },
     Modal: {
       contentBg: backgroundWhite,
       colorBgMask: 'rgba(44, 58, 74, 0.5)',
       borderRadiusLG: 0,
       boxShadow: 'none',
-      titleColor: '#2c3a4a',
+      titleColor: darkBlue,
       titleFontSize: 24,
       titleLineHeight: 1.35,
       fontWeightStrong: 400,
@@ -132,11 +136,23 @@ const theme = {
     Descriptions: {
       paddingXs: 4,
     },
+    Table: {
+      headerBg: sandyBrown,
+      headerColor: darkBlue,
+      colorBgContainer: backgroundWhite,
+    },
     Notification: {
       colorErrorBg: alertRed,
       colorSuccessBg: '#dff0d8',
       colorInfoBg: '#dff0d8',
       width: '80vw',
+    },
+    Table: {
+      colorBgContainer: 'transparent',
+      headerBg: 'transparent',
+      headerSplitColor: 'transparent',
+      rowHoverBg: 'transparent',
+      borderColor: backgroundGray,
     },
     Tooltip: {
       colorBgSpotlight: 'rgba(44, 58, 74, 0.9)',
@@ -144,19 +160,32 @@ const theme = {
     Switch: {
       colorPrimary: primaryColor,
       colorPrimaryHover: '#4f7a8a',
-      colorTextQuaternary: '#efece3',
+      colorTextQuaternary: sandyBrown,
       colorTextTertiary: '#e2ded1',
       handleBg: backgroundWhite,
       trackHeight: 24,
       trackMinWidth: 46,
       handleSize: 20,
     },
+    Result: {
+      colorTextHeading: '#2c3a4a',
+      colorSuccess: '#3c763d',
+      iconFontSize: 48,
+      extraMargin: '3.5rem 0 0 0',
+    },
   },
 }
 
 const ThemeProvider = ({ children }) => (
   <AntdRegistry>
-    <ConfigProvider theme={theme} wave={{ disabled: true }}>
+    <ConfigProvider
+      theme={theme}
+      wave={{ disabled: true }}
+      checkbox={{
+        styles: ({ props }) =>
+          props.disabled ? { icon: { borderColor: 'var(--ant-color-border-disabled)' } } : {},
+      }}
+    >
       {children}
     </ConfigProvider>
   </AntdRegistry>

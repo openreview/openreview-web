@@ -1,17 +1,17 @@
 import { WarningFilled } from '@ant-design/icons'
 import { Alert, Button, theme } from 'antd'
-import Link from 'next/link'
+// import Link from 'next/link'
 import useBreakpoint from '../hooks/useBreakPoint'
 
-import styles from '../styles/components/Banner.module.scss'
+// import styles from '../styles/components/Banner.module.scss'
 
 const DonateBanner = () => {
   const isMobile = !useBreakpoint('lg')
-  const donateLink = (
-    <Link href="/donate" className={styles.donateLink}>
-      Donate
-    </Link>
-  )
+  // const donateLink = (
+  //   <Link href="/donate" className={styles.donateLink}>
+  //     Donate
+  //   </Link>
+  // )
 
   return (
     <Alert
@@ -22,13 +22,14 @@ const DonateBanner = () => {
       styles={{ section: { textAlign: 'center' } }}
       title={
         isMobile ? (
-          <>Open Peer Review. Open Publishing. Open Access. {donateLink}</>
+          // <>Open Peer Review. Open Publishing. Open Access. {donateLink}</>
+          <>Open Peer Review. Open Publishing. Open Access.</>
         ) : (
           <>
             Open Peer Review. Open Publishing. Open Access.{' '}
             <span className="hidden-xs">Open Discussion. Open Recommendations.</span>{' '}
             <span className="hidden-xs hidden-sm">Open Directory. Open API. Open Source.</span>{' '}
-            {donateLink}
+            {/* {donateLink} */}
           </>
         )
       }

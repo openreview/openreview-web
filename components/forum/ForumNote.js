@@ -9,6 +9,7 @@ import { NoteAuthorsV2 } from '../NoteAuthors'
 import { NoteContentV2 } from '../NoteContent'
 import NoteEditor from '../NoteEditor'
 import OtherVersions from './OtherVersions'
+import PaymentButton from './PaymentButton'
 
 dayjs.extend(relativeTime)
 
@@ -112,6 +113,8 @@ function ForumNote({ note, updateNote, deleteOrRestoreNote, officialInstitutions
         <ForumMeta note={note} />
 
         <div className="invitation-buttons">
+          {!note.ddate && <PaymentButton forumNote={note} />}
+
           {editInvitations?.length > 0 && !pastDue && (
             <div className="btn-group">
               <button
@@ -280,9 +283,10 @@ function ForumMeta({ note }) {
           <Icon name="bookmark" />
           <a
             href="#"
-            data-target="#bibtex-modal"
-            data-toggle="modal"
-            data-bibtex={encodeURIComponent(note.content._bibtex.value)}
+            onClick={(e) => {
+              e.preventDefault()
+              showBibtexModal(note.content._bibtex.value)
+            }}
           >
             BibTeX
           </a>

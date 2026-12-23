@@ -1,6 +1,7 @@
 import Link from 'next/link'
-import styles from './Sponsors.module.scss'
 import Sponsor from './sponsor'
+
+import styles from './Sponsors.module.scss'
 
 export const metadata = {
   title: 'Sponsors | OpenReview',
@@ -172,13 +173,6 @@ export default function page() {
       </div>
 
       <div className="row mt-2 mb-4">
-        <div className="col-xs-12 col-md-10 col-md-offset-1 text-center">
-          <stripe-buy-button
-            buy-button-id="buy_btn_1S0p87Cl36NCiRDgXCL1qdDL"
-            publishable-key="pk_live_51RP76TCl36NCiRDgxC9p1LwEBdv9OyLylD60bImUgP4lKuylNIR6euYrEPd9SNIiJrhzKVdKE4L3pojPkLoD1qPS00hFNOq3y9"
-            // oxlint-disable-next-line react/self-closing-comp
-          ></stripe-buy-button>
-        </div>
         <div className="col-xs-12 col-md-10 col-md-offset-1 text-center">
           <p>
             <Link href="/sponsors/2023" prefetch={false}>

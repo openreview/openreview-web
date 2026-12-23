@@ -9,42 +9,52 @@ export default function Footer() {
       <Flex vertical>
         <div className={styles.sitemap}>
           <Flex justify="center">
-            <Row gutter={[0, 8]} className={styles.sitemapRow}>
-            <Col xs={12} md={8}>
-              <Link href="/about">About OpenReview</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href="/contact">Contact</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <a href="https://docs.openreview.net/getting-started/frequently-asked-questions">
-                FAQ
-              </a>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href={`/group?id=${process.env.SUPER_USER}/Support`}>Hosting a Venue</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href="/sponsors">Sponsors</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href="/legal/terms">Terms of Use</Link>
-              {' / '}
-              <Link href="/legal/privacy">Privacy Policy</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href="/venues">All Venues</Link>
-            </Col>
-            <Col xs={12} md={8}>
-              <Link href="/donate">
-                <strong>Donate</strong>
-              </Link>
-            </Col>
-            <Col xs={0} md={8}>
-              <Link href={`/group?id=${process.env.SUPER_USER}/News&referrer=[Homepage](/)`}>
-                News
-              </Link>
-            </Col>
+            <Row gutter={[16, 8]} justify="center" className={styles.sitemapRow}>
+              <Col xs={{ flex: 'none' }} md={6}>
+                <div className={styles.linkGroup}>
+                  <Link href="/about" className={styles.hideOnPhone}>
+                    About OpenReview
+                  </Link>
+                  <Link
+                    href={`/group?id=${process.env.SUPER_USER}/News&referrer=[Homepage](/)`}
+                    className={styles.hideOnPhone}
+                  >
+                    News
+                  </Link>
+                  {/* <Link href="/donate">
+                    <strong>Donate</strong>
+                  </Link> */}
+                </div>
+              </Col>
+              <Col xs={{ flex: 'none' }} md={6}>
+                <div className={styles.linkGroup}>
+                  <Link href="/venues">All Venues</Link>
+                  <Link
+                    href={`/group?id=${process.env.SUPER_USER}/Support`}
+                    className={styles.hideOnPhone}
+                  >
+                    Hosting a Venue
+                  </Link>
+                </div>
+              </Col>
+              <Col xs={{ flex: 'none' }} md={6}>
+                <div className={styles.linkGroup}>
+                  <a href="https://docs.openreview.net/getting-started/frequently-asked-questions">
+                    FAQ
+                  </a>
+                  <Link href="/contact">Contact</Link>
+                </div>
+              </Col>
+              <Col xs={{ flex: 'none' }} md={6}>
+                <div className={styles.linkGroup}>
+                  <span>
+                    <Link href="/legal/terms">Terms</Link>
+                    {' / '}
+                    <Link href="/legal/privacy">Privacy</Link>
+                  </span>
+                  <Link href="/legal/payments">Payments</Link>
+                </div>
+              </Col>
             </Row>
           </Flex>
         </div>
@@ -52,24 +62,16 @@ export default function Footer() {
         <div className={styles.sponsor}>
           <Flex justify="center">
             <p className={styles.sponsorText}>
-            <a
-              href="/about"
-              target="_blank"
-              className={styles.sponsorLink}
-            >
-              OpenReview
-            </a>{' '}
-            is a long-term project to advance science through improved peer review with legal
-            nonprofit status. We gratefully acknowledge the support of the{' '}
-            <a
-              href="/sponsors"
-              target="_blank"
-              className={styles.sponsorLink}
-            >
-              OpenReview Sponsors
-            </a>
-            . &copy; {new Date().getFullYear()} OpenReview
-          </p>
+              <a href="/about" target="_blank" className={styles.sponsorLink}>
+                OpenReview
+              </a>{' '}
+              is a long-term project to advance science through improved peer review with legal
+              nonprofit status. We gratefully acknowledge the support of the{' '}
+              <a href="/sponsors" target="_blank" className={styles.sponsorLink}>
+                OpenReview Sponsors
+              </a>
+              . &copy; {new Date().getFullYear()} OpenReview
+            </p>
           </Flex>
         </div>
       </Flex>

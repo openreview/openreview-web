@@ -8,7 +8,6 @@
 /* globals promptError: false */
 /* globals promptLogin: false */
 /* globals promptMessage: false */
-/* globals translateErrorMessage: false */
 /* globals serializeUrlParams: false */
 /* globals parseUrlParams: false */
 /* globals typesetMathJax: false */
@@ -1681,7 +1680,7 @@ module.exports = (function () {
             )
             var errorText = 'Could not save note'
             if (errors && errors.length) {
-              errorText = translateErrorMessage(errors[0])
+              errorText = view.iMess(errors[0])
             }
             $('#note-editor-modal .modal-body .alert-danger').append(errorText)
             $('#note-editor-modal').animate({ scrollTop: 0 }, 400)

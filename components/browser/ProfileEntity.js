@@ -482,9 +482,8 @@ export default function ProfileEntity(props) {
           </a>
         </h3>
         <p>{content.title}</p>
-        <h3>
-          {!preferredEmailInvitationId && <span>({content.email})</span>}
-          {preferredEmailInvitationId && !content.isDummyProfile && (
+        {preferredEmailInvitationId && !content.isDummyProfile && (
+          <h3>
             <span
               onClick={(e) => {
                 e.stopPropagation()
@@ -493,8 +492,8 @@ export default function ProfileEntity(props) {
             >
               Copy Email
             </span>
-          )}
-        </h3>
+          </h3>
+        )}
       </div>
 
       {/* existing editEdges */}

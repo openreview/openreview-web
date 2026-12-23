@@ -14,6 +14,7 @@ import {
   getNoteAuthors,
   normalizeName,
   getDeviceFromUserAgent,
+  getPaymentStatus,
   prettyContentValue,
   getTitleObjects,
   getTokenObjects,
@@ -127,11 +128,10 @@ describe('utils', () => {
     validEmail = 'test@cs.umass.edu'
     expect(isInstitutionEmail(validEmail, institutionDomains)).toEqual(true)
 
-    let validSubdomainEmail = 'test@test.umass.edu'
-    expect(isInstitutionEmail(validSubdomainEmail, institutionDomains)).toEqual(true)
-
-    validSubdomainEmail = 'test@a.long.sub.domain.cs.umass.edu'
-    expect(isInstitutionEmail(validSubdomainEmail, institutionDomains)).toEqual(true)
+    let subdomainEmailNotInInstitutionList = 'test@alumni.umass.edu'
+    expect(isInstitutionEmail(subdomainEmailNotInInstitutionList, institutionDomains)).toEqual(
+      false
+    )
 
     let invalidEmail = 'test@umass.com'
     expect(isInstitutionEmail(invalidEmail, institutionDomains)).toEqual(false)
@@ -1297,6 +1297,284 @@ describe('utils', () => {
     expect(titleObj.subtitle).not.toMatch(/<strong/i)
 
     expect(titleObj.value).toBe(maliciousTitle)
+  })
+
+  test('return payment status in getPaymentStatus', async () => {
+    // isPaperActive is undefined where getPaymentStatus must not call it
+    let paymentInvitation, payments, isPaperActive, expectedValue, resultValue
+
+    // #region no payment invitation
+    paymentInvitation = null
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = null
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region deleted payment invitation + paid
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      ddate: new Date().getTime(),
+    }
+    payments = [{ status: 'paid' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'paidInvitationDeleted',
+      payment: { status: 'paid' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region deleted payment invitation + waived
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      ddate: new Date().getTime(),
+    }
+    payments = [{ status: 'waived' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'waivedInvitationDeleted',
+      payment: { status: 'waived' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + no payment
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = []
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = null
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + paid
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = [{ status: 'paid' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'paid',
+      payment: { status: 'paid' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + waived
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = [{ status: 'waived' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'waived',
+      payment: { status: 'waived' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + pending
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = [{ status: 'pending' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'inProgressNotCancelable',
+      payment: { status: 'pending' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + disputed
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = [{ status: 'disputed' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'disputed',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region expired payment invitation + refunded
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() - 1,
+    }
+    payments = [{ status: 'refunded' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'refunded',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + no payment + active paper
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = []
+    isPaperActive = () => true
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'payable',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation with future expdate + no payment + active paper
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+      expdate: new Date().getTime() + 10000,
+    }
+    payments = []
+    isPaperActive = () => true
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'payable',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + no payment + inactive paper
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = []
+    isPaperActive = () => false
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = null
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + paid
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = [{ status: 'paid' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'paid',
+      payment: { status: 'paid' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + waived
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = [{ status: 'waived' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'waived',
+      payment: { status: 'waived' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + pending
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = [{ status: 'pending' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'inProgressCancelable',
+      payment: { status: 'pending' },
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + disputed
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = [{ status: 'disputed' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'disputed',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
+
+    // #region active payment invitation + refunded
+    paymentInvitation = {
+      id: 'somePaymentInvitaitonId',
+      edit: { payment: { amount: '123' } },
+    }
+    payments = [{ status: 'refunded' }]
+    isPaperActive = undefined
+    resultValue = await getPaymentStatus(paymentInvitation, payments, isPaperActive)
+    expectedValue = {
+      invitationId: 'somePaymentInvitaitonId',
+      amount: '123',
+      status: 'refunded',
+    }
+    expect(expectedValue).toEqual(resultValue)
+    // #endregion
   })
 
   test('returns plain text label in getTokenObjects', () => {

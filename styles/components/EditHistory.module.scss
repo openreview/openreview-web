@@ -1,10 +1,38 @@
 @use '../utils/constants';
+@use '../utils/mixins';
 
 .container {
   :global {
     .edit {
       padding: 0;
       margin-bottom: 2rem;
+
+      h4 {
+        font-size: 1.125rem;
+        line-height: 1.375rem;
+        margin-top: 0;
+        margin-bottom: 0.125rem;
+      }
+
+      .html-link {
+        font-size: 0.75rem;
+        line-height: 1.125rem;
+        margin-left: 1rem;
+
+        img {
+          width: 20px;
+          height: 20px;
+          margin-top: -7px;
+        }
+        @media #{constants.$phone-only} {
+          margin-left: 0.5rem;
+          img {
+            width: 18px;
+            height: 18px;
+            margin-top: -5px;
+          }
+        }
+      }
 
       &:hover {
         & > .edit-header > .permalink-btn {
@@ -107,6 +135,35 @@
     .edit-trashed {
       opacity: 0.35;
       pointer-events: none;
+    }
+
+    .note-content {
+      font-size: 0.75rem;
+      max-width: 850px;
+
+      strong {
+        padding-right: 0.25rem;
+        color: constants.$orRed;
+      }
+      .note-content-value {
+        white-space: pre-wrap;
+        overflow-x: auto;
+        &.markdown-rendered {
+          @include mixins.markdown-content-styles;
+        }
+      }
+      li {
+        padding-bottom: 0.125rem;
+        padding-left: 0.75rem;
+      }
+      li:last-child {
+        padding-bottom: 0;
+      }
+    }
+
+    p.empty-message {
+      margin-top: 15px;
+      font-style: italic;
     }
   }
 }
