@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Button, Col, Divider, Flex, Input, Row, Typography } from 'antd'
 import { uniqBy } from 'lodash'
 import { useRouter } from 'next/navigation'
-import Icon from '../../../components/Icon'
-import ErrorAlert from '../../../components/ErrorAlert'
+import { useEffect, useState } from 'react'
 import api from '../../../lib/api-client'
+import { prettyId } from '../../../lib/utils'
+
+const { Link, Text } = Typography
+
+const isVenueGroup = (groupId) => !groupId.startsWith('~') && !groupId.includes('@')
 
 const PreviousImpersonationList = ({
   previousImpersonations,
@@ -25,16 +29,16 @@ const PreviousImpersonationList = ({
 
   if (previousImpersonations?.length <= 0) return null
   return (
-    <div style={{ marginTop: '1.875rem' }}>
-      <hr />
+    <>
+      <Divider />
       <h4>Previous Impersonations</h4>
-      <ul className="list-unstyled">
+      <Flex vertical gap="small">
         {previousImpersonations.map((impersonation) => {
           const { groupId, note } =
             typeof impersonation === 'string' ? { groupId: impersonation } : impersonation
           return (
-            <li key={groupId}>
-              <a
+            <div key={groupId}>
+              <Link
                 href="#"
                 role="button"
                 onClick={(e) => {
@@ -43,14 +47,14 @@ const PreviousImpersonationList = ({
                   impersonateUser(groupId, note)
                 }}
               >
-                {groupId}
-              </a>
-              {note && ` - ${note}`}
-            </li>
+                {isVenueGroup(groupId) ? prettyId(groupId) : groupId}
+              </Link>
+              {note && <Text>{` - ${note}`}</Text>}
+            </div>
           )
         })}
-      </ul>
-    </div>
+      </Flex>
+    </>
   )
 }
 
@@ -73,60 +77,46 @@ export default function Impersonate({ user }) {
       )
 
       localStorage.setItem(`${user.profile.id}|impersonatedUsers`, JSON.stringify(trimmedList))
-      router.replace('/profile')
+      router.replace(
+        isVenueGroup(groupId) ? `/group?id=${encodeURIComponent(groupId)}` : '/profile'
+      )
       router.refresh()
     } catch (apiError) {
       setError(apiError)
+      promptError(apiError.message)
     }
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
+  const handleSubmit = () => {
     setError(null)
-
-    if (!userId.startsWith('~') && !userId.includes('@')) {
-      setError({ message: 'Please enter a valid username or email' })
-      return
-    }
-
     impersonateUser(userId, impersonateNote.trim())
   }
 
   return (
     <>
-      {error && <ErrorAlert error={error} />}
-      <form className="form-inline mb-4" onSubmit={handleSubmit}>
-        <div className="input-group mr-2" style={{ width: 'calc(100% - 128px)' }}>
-          <div className="input-group-addon" style={{ width: '34px' }}>
-            <Icon name="user" />
-          </div>
-          <input
-            type="text"
-            className={`form-control ${error ? 'form-invalid' : ''}`}
-            placeholder="john@example.com, ~Jane_Doe1"
-            value={userId}
-            onChange={(e) => setUserId(e.target.value.trim())}
-          />
-        </div>
-        <button
-          type="submit"
-          className="btn"
-          disabled={userId.length < 3}
-          style={{ width: '120px' }}
-        >
-          Impersonate
-        </button>
-        <div className="input-group mt-2" style={{ width: 'calc(100% - 128px)' }}>
-          <input
-            type="text"
-            className="form-control"
-            placeholder="user role or purpose of impersonation"
-            maxLength={45}
-            value={impersonateNote}
-            onChange={(e) => setImpersonateNote(e.target.value)}
-          />
-        </div>
-      </form>
+      <Row gutter={[8, 8]}>
+        <Col xs={24} sm={18}>
+          <Flex vertical gap="small">
+            <Input
+              placeholder="john@example.com, ~Jane_Doe1"
+              status={error ? 'error' : undefined}
+              value={userId}
+              onChange={(e) => setUserId(e.target.value.trim())}
+            />
+            <Input
+              placeholder="user role or purpose of impersonation"
+              maxLength={45}
+              value={impersonateNote}
+              onChange={(e) => setImpersonateNote(e.target.value)}
+            />
+          </Flex>
+        </Col>
+        <Col xs={24} sm={6}>
+          <Button type="primary" block disabled={userId.length < 3} onClick={handleSubmit}>
+            Impersonate
+          </Button>
+        </Col>
+      </Row>
       <PreviousImpersonationList
         previousImpersonations={previousImpersonations}
         setPreviousImpersonations={setPreviousImpersonations}
