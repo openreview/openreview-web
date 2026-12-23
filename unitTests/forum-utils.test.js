@@ -1,4 +1,5 @@
 import {
+  canOpenTab,
   checkExReadersMatch,
   checkFiltersMatch,
   expandForumViews,
@@ -414,5 +415,29 @@ describe('findForumView', () => {
     expect(findForumView(views, 'unknown')).toBe(null)
     expect(findForumView(views, '')).toBe(null)
     expect(findForumView(null, 'discussion')).toBe(null)
+  })
+})
+
+describe('canOpenTab', () => {
+  const chatId = 'NeurIPS.cc/2026/Conference/Submission1/-/Chat'
+  const chatView = { id: 'chat', label: 'Chat', expandedInvitations: [chatId] }
+
+  test('open a view without a primary invitation', () => {
+    expect(canOpenTab({ id: 'discussion', label: 'Discussion' }, [])).toBe(true)
+  })
+
+  test('open a chat only when the user can post to it', () => {
+    expect(canOpenTab(chatView, [{ id: chatId }])).toBe(true)
+    expect(canOpenTab(chatView, [{ id: `${chatId}_Reaction` }])).toBe(false)
+    expect(canOpenTab(chatView, undefined)).toBe(false)
+  })
+
+  test('open a chat until its invitation expires', () => {
+    expect(canOpenTab(chatView, [{ id: chatId, expdate: Date.now() + 60000 }])).toBe(true)
+    expect(canOpenTab(chatView, [{ id: chatId, expdate: Date.now() - 1000 }])).toBe(false)
+  })
+
+  test('open a read-only chat without permission to post', () => {
+    expect(canOpenTab({ ...chatView, readOnly: true }, [])).toBe(true)
   })
 })

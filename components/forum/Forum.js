@@ -19,6 +19,7 @@ import {
   addTagToReactionsList,
   parseFilterQuery,
   replaceFilterWildcards,
+  canOpenTab,
   checkExReadersMatch,
   checkFiltersMatch,
   checkGroupMatch,
@@ -616,24 +617,33 @@ export default function Forum({
 
     const handleRouteChange = (hashChangeEvent) => {
       const [_, tabId] = (window.location.hash || '').split('#')
-      if (!tabId || !forumViews) return
+      if (!forumViews) return
 
       // The hash can be a link shared by another user or have the id of a view that was split into
       // one tab per invitation after a second chat became readable, so move it to its conversation
-      const tab = findForumView(forumViews, tabId)
-      if (!tab) return
+      let tab = findForumView(forumViews, tabId)
 
-      const primaryInvitationId = tab.expandedInvitations?.[0]
-      if (primaryInvitationId && !tab.readOnly) {
-        const primaryInvitation = parentNote.replyInvitations?.find((inv) =>
-          checkGroupMatch(primaryInvitationId, inv.id)
+      // Without a tab the user can open in the hash, the page opens a default tab
+      if (!tab || !canOpenTab(tab, parentNote.replyInvitations)) {
+        // The link to an anchor in a reply keeps the tab the user is on
+        if (appliedTabIdRef.current) return
+        // A url with its own filters shows the replies without a tab
+        if (query?.filter || query?.search || query?.sort || query?.nesting) return
+        // The default tab depends on the replies and the invitations, which are loaded together
+        if (!replyNoteMap) return
+
+        // A link to a reply opens the first tab that shows it, any other link the first tab
+        const openTabs = forumViews.filter((view) =>
+          canOpenTab(view, parentNote.replyInvitations)
         )
-        if (
-          !primaryInvitation ||
-          (primaryInvitation.expdate && primaryInvitation.expdate < Date.now())
-        ) {
-          return
-        }
+        const selectedNote = replyNoteMap[selectedNoteId]
+        tab =
+          (selectedNote &&
+            openTabs.find((view) =>
+              checkFiltersMatch(selectedNote, parseFilterQuery(view.filter, view.keywords))
+            )) ??
+          openTabs[0]
+        if (!tab) return
       }
 
       if (!hashChangeEvent && tab.id === appliedTabIdRef.current) return
@@ -680,22 +690,7 @@ export default function Forum({
       $('.forum-note [data-toggle="tooltip"]').tooltip({ html: true })
     }
 
-    if (window.location.hash) {
-      handleRouteChange()
-    } else if (
-      forumViews?.length > 0 &&
-      !selectedNoteId &&
-      !selectedInvitationId &&
-      !(query.filter || query.search || query.sort || query.nesting)
-    ) {
-      setTimeout(() => {
-        const tab = forumViews[0]
-        const newActiveTab = document.querySelector(`.filter-tabs li[data-id="${tab.id}"] a`)
-        if (newActiveTab) {
-          newActiveTab.click()
-        }
-      }, 200)
-    }
+    handleRouteChange()
 
     window.onhashchange = handleRouteChange
 
