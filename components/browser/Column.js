@@ -33,7 +33,7 @@ export default function Column(props) {
     parentTraverseCount,
     parentCustomLoad,
     parentExistingLoad,
-    shouldReloadEntities, // something non traverse changed in another column with same parent
+    shouldReloadEntities, // an edge shown in this column was edited, here or in another column
   } = props
   const {
     traverseInvitation,
@@ -46,8 +46,8 @@ export default function Column(props) {
   const parent = parentId ? altGlobalEntityMap[parentId] : null
   const otherType = type === 'head' ? 'tail' : 'head'
   const colBodyEl = useRef(null)
-  const entityMap = useRef({ globalEntityMap, altGlobalEntityMap })
-  const [entityMapChanged, setEntityMapChanged] = useState(false)
+  const latestEdgePromises = useRef(new Map())
+  const loadedEdges = useRef(new Map())
   const { user } = useUser()
   const query = useSearchParams()
 
@@ -73,7 +73,6 @@ export default function Column(props) {
   // State Vars
   const [selectedItemId, setSelectedItemId] = useState(null)
   const [items, setItems] = useState(null)
-  const [shouldUpdateItems, setShouldUpdateItems] = useState(true)
   const [filteredItems, setFilteredItems] = useState([])
   const [itemsHeading, setItemsHeading] = useState(null)
   const [numItemsToRender, setNumItemsToRender] = useState(100)
@@ -549,9 +548,18 @@ export default function Column(props) {
       const isIgnoreHeadTailBrowseInvitation =
         invitation.category === 'browse' &&
         (invitation.query.head === 'ignore' || invitation.query.tail === 'ignore')
+      const resultKey = JSON.stringify([invitation.id, invitation.query, getWritable, sort])
+      const editedInvitationId = shouldReloadEntities?.invitationId
 
       if (isIgnoreHeadTailBrowseInvitation && browseEdgesCache.has(invitation.id)) {
         promise = browseEdgesCache.get(invitation.id)
+      } else if (
+        editedInvitationId &&
+        editedInvitationId !== invitation.id &&
+        latestEdgePromises.current.has(resultKey)
+      ) {
+        // An edit can only have changed the edges of the invitation that was edited
+        promise = latestEdgePromises.current.get(resultKey)
       } else {
         promise = api
           .getAll(
@@ -572,7 +580,11 @@ export default function Column(props) {
                 }))
               : result
           )
-          .catch((error) => promptError(error.message))
+          .catch((error) => {
+            latestEdgePromises.current.delete(resultKey) // so that the next reload tries again
+            promptError(error.message)
+          })
+        latestEdgePromises.current.set(resultKey, promise)
         if (isIgnoreHeadTailBrowseInvitation) {
           browseEdgesCache.set(invitation.id, promise)
         }
@@ -583,6 +595,7 @@ export default function Column(props) {
         invitations: [invitationType],
         getWritable,
         sort,
+        edgesKey: JSON.stringify([invitation.id, invitation.query, getWritable]),
         promise,
       })
     }
@@ -657,18 +670,14 @@ export default function Column(props) {
     })
   }
 
-  const populateColumnItems = () => {
-    if (props.loading) return
-    if (!shouldUpdateItems) {
-      setShouldUpdateItems(true)
-      return
-    }
+  useEffect(() => {
+    if (props.loading) return undefined
 
     // If no parent id is provided, display the full list of entities. Used for
     // the first column when no start invitation is provided
     if (!parentId && !startInvitation) {
       setItems(Object.values(globalEntityMap))
-      return
+      return undefined
     }
 
     if (startInvitation) {
@@ -695,7 +704,7 @@ export default function Column(props) {
             },
           }))
         )
-        return
+        return undefined
       }
       const { apiQuery } = buildQuery(startInvitation.id, startInvitation.query, false)
       api
@@ -743,7 +752,7 @@ export default function Column(props) {
           )
         })
         .catch((error) => promptError(error.message))
-      return
+      return undefined
     }
 
     const edgesPromiseMap = []
@@ -756,9 +765,23 @@ export default function Column(props) {
       addToEdgesPromiseMap(browseInvitation, 'browse', edgesPromiseMap, false, false)
     )
 
+    let ignore = false
     // Load all edges related to parent and build lists of assigned items and
     // alternate items, adding edges to each cell
-    Promise.all(edgesPromiseMap.map((p) => p.promise)).then((result) => {
+    Promise.all(edgesPromiseMap.map((p) => p.promise)).then((responses) => {
+      if (ignore) return
+      responses.forEach((edges, i) => {
+        if (edges) loadedEdges.current.set(edgesPromiseMap[i].edgesKey, edges)
+      })
+      const isTraverseLoaded = responses.some(
+        (edges, i) => edges && edgesPromiseMap[i].id === traverseInvitation.id
+      )
+      // keep current items if the traverse edges failed to reload
+      if (items && !isTraverseLoaded) return
+      // use the edges loaded before (or by the other traverse/edit request) for requests that failed
+      const result = responses.map(
+        (edges, i) => edges ?? loadedEdges.current.get(edgesPromiseMap[i].edgesKey) ?? []
+      )
       let traverseEdges =
         result.find(
           (p, i) => edgesPromiseMap.findIndex((q) => q.invitations.includes('traverse')) === i
@@ -856,14 +879,16 @@ export default function Column(props) {
         })
       })
 
-      if (altGlobalEntityMap[parentId]?.traverseEdgesCount !== traverseEdges.length) {
+      if (
+        isTraverseLoaded &&
+        altGlobalEntityMap[parentId]?.traverseEdgesCount !== traverseEdges.length
+      ) {
         props.updateGlobalEntityMap(
           otherType,
           parentId,
           'traverseEdgesCount',
           traverseEdges.length
         ) // other user has updated edge
-        setShouldUpdateItems(false) // avoid infinite update
       }
 
       // Add existing edit edges to items
@@ -904,23 +929,30 @@ export default function Column(props) {
 
       setItems(colItems)
     })
-  }
+
+    return () => {
+      ignore = true
+    }
+  }, [props.loading, shouldReloadEntities])
 
   useEffect(() => {
     if (!items) return
-    if (!items.length && !parentId) {
-      return
-    }
+    const currentItems = items.map((item) => ({
+      ...item,
+      traverseEdgesCount:
+        globalEntityMap[item.id]?.traverseEdgesCount ?? item.traverseEdgesCount,
+    }))
+
     // Reset column to show original items and no search heading
     if (!searchTerm && !hideQuotaReached) {
-      setFilteredItems(sortItems(filterQuotaReachedItems(items)))
+      setFilteredItems(sortItems(filterQuotaReachedItems(currentItems)))
       setItemsHeading(null)
       return
     }
 
     // Show all entities when filter by quota reached without searching
     if (!searchTerm && hideQuotaReached && parentId) {
-      const allItems = [...items]
+      const allItems = [...currentItems]
       Object.values(globalEntityMap).forEach((item) => {
         if (allItems.find((p) => p.id === item.id)) return
         allItems.push({
@@ -954,11 +986,11 @@ export default function Column(props) {
     const searchRegex = new RegExp(preModifier + escapedTerm + postModifier, 'mi')
 
     // Search existing items
-    const matchingItems = items.filter((item) => item.searchText?.match(searchRegex))
+    const matchingItems = currentItems.filter((item) => item.searchText?.match(searchRegex))
 
     // Search all other items that don't share edges with the parent entity
     if (parentId) {
-      const searchedIds = items.map((item) => item.id)
+      const searchedIds = currentItems.map((item) => item.id)
 
       Object.values(globalEntityMap).forEach((item) => {
         if (searchedIds.includes(item.id)) return
@@ -981,33 +1013,12 @@ export default function Column(props) {
 
     setFilteredItems(sortItems(filterQuotaReachedItems(matchingItems)))
     setItemsHeading('Search Results')
-  }, [items, searchTerm, columnSort, hideQuotaReached])
+  }, [items, globalEntityMap, searchTerm, columnSort, hideQuotaReached])
 
   useEffect(() => {
     setNumItemsToRender(100)
     colBodyEl.current.scrollTop = 0
   }, [searchTerm, columnSort, hideQuotaReached])
-
-  useEffect(() => {
-    populateColumnItems()
-  }, [props.loading, entityMapChanged, shouldReloadEntities])
-
-  useEffect(() => {
-    if (entityMapChanged) {
-      populateColumnItems()
-    }
-    setEntityMapChanged(false)
-  }, [entityMapChanged])
-
-  useEffect(() => {
-    if (
-      !_.isEqual(globalEntityMap, entityMap.current.globalEntityMap) &&
-      !_.isEqual(altGlobalEntityMap, entityMap.current.altGlobalEntityMap)
-    ) {
-      entityMap.current = { globalEntityMap, altGlobalEntityMap }
-      setEntityMapChanged(true)
-    }
-  })
 
   // Event Handlers
   const addEdgeToEntity = (id, newEdge) => {
@@ -1102,6 +1113,7 @@ export default function Column(props) {
 
     const itemToAdd = {
       ...items[entityIndex],
+      traverseEdge: isRemovingTraverseEdge ? null : items[entityIndex].traverseEdge,
       editEdges: items[entityIndex].editEdges.filter((p) => p.id !== removedEdge.id),
       metadata: {
         ...items[entityIndex].metadata,
@@ -1216,7 +1228,9 @@ export default function Column(props) {
               }}
               globalEntityMap={globalEntityMap}
               altGlobalEntityMap={altGlobalEntityMap}
-              reloadColumnEntities={() => props.reloadColumnEntities(props.index)}
+              reloadColumnEntities={(invitationId, entityId) =>
+                props.reloadColumnEntities(parentId, type, invitationId, entityId)
+              }
               updateChildColumn={props.updateChildColumn}
               columnIndex={props.index}
             />
@@ -1233,7 +1247,7 @@ export default function Column(props) {
               entityType={entityType}
               parentId={parentId}
               parentNumber={parent?.number}
-              reloadColumnEntities={() => props.reloadColumnEntities(props.index)}
+              reloadColumnEntities={() => props.reloadColumnEntities(parentId, type)}
             />
           </>
         )}

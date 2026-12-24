@@ -32,6 +32,7 @@ export default function ProfileEntity(props) {
     ignoreHeadBrowseInvitations,
     version,
     traverseGroup,
+    refreshTraverseEdgesCount,
   } = useContext(EdgeBrowserContext)
   const { user } = useUser()
   const query = useSearchParams()
@@ -147,9 +148,11 @@ export default function ProfileEntity(props) {
       } else if (isCustomLoadInvitation) {
         props.updateChildColumn(props.columnIndex, defaultWeight)
       }
-      props.reloadColumnEntities()
+      props.reloadColumnEntities(editInvitation.id, id)
     } catch (error) {
       promptError(error.message)
+      props.reloadColumnEntities()
+      refreshTraverseEdgesCount(props.columnType, id)
     }
   }
 
@@ -238,7 +241,7 @@ export default function ProfileEntity(props) {
       } else if (isCustomLoadInvitation) {
         props.updateChildColumn(props.columnIndex, updatedEdgeFields?.weight)
       }
-      props.reloadColumnEntities()
+      props.reloadColumnEntities(editInvitation.id, id)
       if (isInviteInvitation)
         promptMessage(
           `Invitation has been sent to ${body.tail} and it's waiting for the response.`
@@ -246,6 +249,8 @@ export default function ProfileEntity(props) {
       return true
     } catch (error) {
       promptError(error.message)
+      props.reloadColumnEntities()
+      refreshTraverseEdgesCount(props.columnType, id)
       return false
     }
   }
