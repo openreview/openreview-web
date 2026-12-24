@@ -356,16 +356,19 @@ export default class EdgeBrowser extends React.Component {
 
   // set the shouldReloadEntities property of all columns showing the edited edge
   // to trigger entities reload of those columns for the specified invitationId
-  reloadColumnEntities(index, invitationId, entityId) {
+  // the column may have been closed (3rd col and user click 1st col)
+  reloadColumnEntities(parentId, type, invitationId, entityId) {
     const editedQuery = this.editInvitations.find((p) => p.id === invitationId)?.query
     const isIgnoreHeadTail = editedQuery?.head === 'ignore' || editedQuery?.tail === 'ignore'
     this.setState((prevState) => {
-      const { parentId, type } = prevState.columns[index]
       const resultColumns = prevState.columns.map((column) => {
-        if (!column.parentId) return column // first column
-        const isShowingEdge = isIgnoreHeadTail
+        let isShowingEdge = isIgnoreHeadTail
           ? column.type === type
           : [parentId, entityId].includes(column.parentId)
+        // the first column only shows edges of the start invitation
+        if (!column.parentId) {
+          isShowingEdge = invitationId && invitationId === this.startInvitation?.id
+        }
         return isShowingEdge ? { ...column, shouldReloadEntities: { invitationId } } : column
       })
       return { columns: resultColumns }

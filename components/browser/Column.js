@@ -47,6 +47,7 @@ export default function Column(props) {
   const otherType = type === 'head' ? 'tail' : 'head'
   const colBodyEl = useRef(null)
   const latestEdgePromises = useRef(new Map())
+  const loadedEdges = useRef(new Map())
   const { user } = useUser()
   const query = useSearchParams()
 
@@ -594,6 +595,7 @@ export default function Column(props) {
         invitations: [invitationType],
         getWritable,
         sort,
+        edgesKey: JSON.stringify([invitation.id, invitation.query, getWritable]),
         promise,
       })
     }
@@ -766,8 +768,20 @@ export default function Column(props) {
     let ignore = false
     // Load all edges related to parent and build lists of assigned items and
     // alternate items, adding edges to each cell
-    Promise.all(edgesPromiseMap.map((p) => p.promise)).then((result) => {
+    Promise.all(edgesPromiseMap.map((p) => p.promise)).then((responses) => {
       if (ignore) return
+      responses.forEach((edges, i) => {
+        if (edges) loadedEdges.current.set(edgesPromiseMap[i].edgesKey, edges)
+      })
+      const isTraverseLoaded = responses.some(
+        (edges, i) => edges && edgesPromiseMap[i].id === traverseInvitation.id
+      )
+      // keep current items if the traverse edges failed to reload
+      if (items && !isTraverseLoaded) return
+      // use the edges loaded before (or by the other traverse/edit request) for requests that failed
+      const result = responses.map(
+        (edges, i) => edges ?? loadedEdges.current.get(edgesPromiseMap[i].edgesKey) ?? []
+      )
       let traverseEdges =
         result.find(
           (p, i) => edgesPromiseMap.findIndex((q) => q.invitations.includes('traverse')) === i
@@ -865,7 +879,10 @@ export default function Column(props) {
         })
       })
 
-      if (altGlobalEntityMap[parentId]?.traverseEdgesCount !== traverseEdges.length) {
+      if (
+        isTraverseLoaded &&
+        altGlobalEntityMap[parentId]?.traverseEdgesCount !== traverseEdges.length
+      ) {
         props.updateGlobalEntityMap(
           otherType,
           parentId,
@@ -920,9 +937,6 @@ export default function Column(props) {
 
   useEffect(() => {
     if (!items) return
-    if (!items.length && !parentId) {
-      return
-    }
     const currentItems = items.map((item) => ({
       ...item,
       traverseEdgesCount:
@@ -1099,6 +1113,7 @@ export default function Column(props) {
 
     const itemToAdd = {
       ...items[entityIndex],
+      traverseEdge: isRemovingTraverseEdge ? null : items[entityIndex].traverseEdge,
       editEdges: items[entityIndex].editEdges.filter((p) => p.id !== removedEdge.id),
       metadata: {
         ...items[entityIndex].metadata,
@@ -1214,7 +1229,7 @@ export default function Column(props) {
               globalEntityMap={globalEntityMap}
               altGlobalEntityMap={altGlobalEntityMap}
               reloadColumnEntities={(invitationId, entityId) =>
-                props.reloadColumnEntities(props.index, invitationId, entityId)
+                props.reloadColumnEntities(parentId, type, invitationId, entityId)
               }
               updateChildColumn={props.updateChildColumn}
               columnIndex={props.index}
@@ -1232,7 +1247,7 @@ export default function Column(props) {
               entityType={entityType}
               parentId={parentId}
               parentNumber={parent?.number}
-              reloadColumnEntities={() => props.reloadColumnEntities(props.index)}
+              reloadColumnEntities={() => props.reloadColumnEntities(parentId, type)}
             />
           </>
         )}
