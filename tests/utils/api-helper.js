@@ -100,11 +100,7 @@ export async function uploadPdf(invitationId, fieldName, userToken) {
   const data = new FormData()
   data.set('invitationId', invitationId)
   data.set('name', fieldName)
-  data.set(
-    'file-upload',
-    fileFromSync(`${__dirname}/../setup/paper.pdf`, 'application/pdf'),
-    'paper.pdf'
-  )
+  data.set('file-upload', fileFromSync(`${__dirname}/../setup/paper.pdf`, 'application/pdf'))
 
   const { url } = await api.put('/attachment', data, {
     accessToken: userToken,
