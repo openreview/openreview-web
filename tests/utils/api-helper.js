@@ -1,5 +1,5 @@
 import { loadEnvConfig } from '@next/env'
-import fetch from 'node-fetch-cjs'
+import fetch, { FormData, fileFromSync } from 'node-fetch-cjs'
 import api from '../../lib/api-client'
 
 loadEnvConfig(process.cwd())
@@ -96,12 +96,22 @@ export function createNoteEdit(jsonToPost, userToken) {
   return api.post('/notes/edits', jsonToPost, { accessToken: userToken, version: 2 })
 }
 
-export function sendFile(data, userToken) {
-  return api.put('/attachment', data, {
+export async function uploadPdf(invitationId, fieldName, userToken) {
+  const data = new FormData()
+  data.set('invitationId', invitationId)
+  data.set('name', fieldName)
+  data.set(
+    'file-upload',
+    fileFromSync(`${__dirname}/../setup/paper.pdf`, 'application/pdf'),
+    'paper.pdf'
+  )
+
+  const { url } = await api.put('/attachment', data, {
     accessToken: userToken,
     contentType: 'unset',
     version: 2,
   })
+  return url
 }
 
 export function getToken(id, password) {

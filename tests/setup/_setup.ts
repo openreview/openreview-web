@@ -1,4 +1,3 @@
-import { FormData, fileFromSync } from 'node-fetch-cjs'
 import {
   createNote,
   createNoteEdit,
@@ -12,10 +11,10 @@ import {
   mergeUser,
   conferenceGroupId,
   conferenceSubmissionInvitationId,
-  sendFile,
   setupRegister,
   superUserName,
   strongPassword,
+  uploadPdf,
 } from '../utils/api-helper'
 
 const waitForJobs = (noteId, superUserToken, count = 1) =>
@@ -148,6 +147,7 @@ test('Set up TestVenue', async (t) => {
   await waitForJobs(deployId, superUserToken)
 
   // add a note
+  const pdfUrl = await uploadPdf(conferenceSubmissionInvitationId, 'pdf', hasTaskUserToken)
   const editJson = {
     invitation: conferenceSubmissionInvitationId,
     signatures: [hasTaskUserTildeId],
@@ -158,7 +158,7 @@ test('Set up TestVenue', async (t) => {
         authorids: { value: [hasTaskUserTildeId] },
         abstract: { value: 'test abstract' },
         keywords: { value: ['keyword1', 'keyword2'] },
-        pdf: { value: '/pdf/acef91d0b896efccb01d9d60ed5150433528395a.pdf' },
+        pdf: { value: pdfUrl },
       },
     },
   }
@@ -323,6 +323,11 @@ test('Set up AnotherTestVenue', async (t) => {
 
   await waitForJobs(deployId, superUserToken)
 
+  const pdfUrl = await uploadPdf(
+    `Another${conferenceSubmissionInvitationId}`,
+    'pdf',
+    hasTaskUserToken
+  )
   const editJson = {
     invitation: `Another${conferenceSubmissionInvitationId}`,
     signatures: ['~FirstA_LastA1'],
@@ -333,7 +338,7 @@ test('Set up AnotherTestVenue', async (t) => {
         authorids: { value: ['~FirstA_LastA1', 'bok@mail.com'] },
         abstract: { value: 'The abstract of test paper 1' },
         keywords: { value: ['keyword1', 'keyword2'] },
-        pdf: { value: '/pdf/acef91d0b896efccb01d9d60ed5150433528395a.pdf' },
+        pdf: { value: pdfUrl },
       },
     },
   }
@@ -350,7 +355,7 @@ test('Set up AnotherTestVenue', async (t) => {
         authorids: { value: ['~FirstA_LastA1', 'bok@mail.com'] },
         abstract: { value: 'The abstract of test paper 1' },
         keywords: { value: ['keyword1', 'keyword2'] },
-        pdf: { value: '/pdf/acef91d0b896efccb01d9d60ed5150433528395a.pdf' },
+        pdf: { value: pdfUrl },
       },
     },
   }
@@ -445,13 +450,7 @@ test('Set up ICLR', async (t) => {
   await waitForJobs(deployId, superUserToken)
 
   const userToken = await getToken(hasTaskUser.email, hasTaskUser.password)
-  const blob = fileFromSync(`${__dirname}/paper.pdf`, 'application/pdf')
-  const data = new FormData()
-  data.set('invitationId', 'ICLR.cc/2021/Conference/-/Submission')
-  data.set('name', 'pdf')
-  data.set('file-upload', blob, 'paper.pdf', 'application/pdf')
-
-  const result = await sendFile(data, userToken)
+  const pdfUrl = await uploadPdf('ICLR.cc/2021/Conference/-/Submission', 'pdf', userToken)
 
   const editJson = {
     invitation: 'ICLR.cc/2021/Conference/-/Submission',
@@ -463,7 +462,7 @@ test('Set up ICLR', async (t) => {
         authorids: { value: ['~FirstA_LastA1', 'another_author@mail.com'] },
         abstract: { value: 'test iclr abstract abstract' },
         keywords: { value: ['keyword1', 'keyword2'] },
-        pdf: { value: result.url },
+        pdf: { value: pdfUrl },
       },
     },
   }
@@ -628,6 +627,11 @@ test('Set up TestVenue using API 2', async (t) => {
   const hasTaskUserToken = await getToken(hasTaskUser.email, hasTaskUser.password)
 
   // add a note
+  const pdfUrl = await uploadPdf(
+    'TestVenue/2023/Conference/-/Submission',
+    'pdf',
+    hasTaskUserToken
+  )
   const ediJson = {
     invitation: 'TestVenue/2023/Conference/-/Submission',
     signatures: [hasTaskUserTildeId],
@@ -638,7 +642,7 @@ test('Set up TestVenue using API 2', async (t) => {
         authorids: { value: [hasTaskUserTildeId] },
         abstract: { value: 'Paper Abstract' },
         keywords: { value: ['keyword1', 'keyword2'] },
-        pdf: { value: '/pdf/acef91d0b896efccb01d9d60ed5150433528395a.pdf' },
+        pdf: { value: pdfUrl },
       },
     },
   }
